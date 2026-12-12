@@ -86,8 +86,8 @@ const EVENTS = {
 const DECOR_EN = { salon: '🛋️ Living room', chambre: '🛏️ Bedroom', cuisine: '🍳 Kitchen', bureau: '💼 Office', studio: '📱 Influencer studio', restaurant: '🍽️ Restaurant', plage: '🏝️ Beach', salle_sport: '🏋️ Gym', nuit: '🌙 City at night', labo: '🧪 Laboratory', internet: '💻 The Internet', tribunal: '⚖️ Courtroom', palais: '🏛️ Presidential palace', coffre: '💰 Vault', espace: '🚀 Space' };
 const DECORS = [
   ['salon', 0], ['chambre', 150], ['cuisine', 350], ['bureau', 800], ['studio', 1800], ['restaurant', 4000],
-  ['plage', 9000], ['salle_sport', 20000], ['nuit', 45000], ['labo', 100000], ['internet', 220000],
-  ['tribunal', 500000], ['palais', 1.1e6], ['coffre', 2.5e6], ['espace', 6e6],
+  ['plage', 9000], ['salle_sport', 20000], ['nuit', 60000], ['labo', 250000], ['internet', 1e6],
+  ['tribunal', 5e6], ['palais', 2.5e7], ['coffre', 1.2e8], ['espace', 6e8],
 ].map(([id, cost]) => ({ id, cost, label: L(SCENE_LABELS[id] || id, DECOR_EN[id] || id) }));
 const DECOR = Object.fromEntries(DECORS.map(d => [d.id, d]));
 
@@ -106,7 +106,7 @@ const UPGRADES = {
     tiers: [[0, L('Smartphone basique', 'Basic smartphone')], [2, L('Smartphone récent', 'New smartphone')], [5, L('Caméra HD', 'HD camera')], [10, L('Caméra 4K', '4K camera')], [16, L('Caméra cinéma', 'Cinema camera')], [22, L('Caméra holographique', 'Holographic camera')]],
     eff: (l) => L(`Qualité +${Math.round(l * 20)} %`, `Quality +${Math.round(l * 20)}%`) },
   micro:   { nom: L('Voix & micro', 'Voices & mic'), emoji: '🎙️', base: 60, grow: 1.6, max: 12,
-    voices: L(['Voix de base', 'Narrateur TikTok', 'Chat drôle', 'Mamie', 'Robot', 'Sarcastique', 'Cowboy', 'Théâtrale', 'Perroquet', 'Dramatique', 'Présentateur', 'Génie absurde', 'Voix d’or'],
+    voices: L(['Voix de base', 'Narrateur viral', 'Chat drôle', 'Mamie', 'Robot', 'Sarcastique', 'Cowboy', 'Théâtrale', 'Perroquet', 'Dramatique', 'Présentateur', 'Génie absurde', 'Voix d’or'],
       ['Basic voice', 'Viral narrator', 'Funny cat', 'Grandma', 'Robot', 'Sarcastic', 'Cowboy', 'Theatrical', 'Parrot', 'Dramatic', 'TV host', 'Absurd genius', 'Golden voice']),
     eff: (l) => L(`Vues +${Math.round(l * 12)} %`, `Views +${Math.round(l * 12)}%`) },
   lumiere: { nom: L('Éclairage', 'Lighting'), emoji: '💡', base: 100, grow: 1.6, max: 20,
@@ -121,16 +121,16 @@ const STUDIOS = [
   { nom: L('Chambre d’ado', 'Teen bedroom'), slots: 1, cost: 0 },
   { nom: L('Coin studio', 'Studio corner'), slots: 2, cost: 500 },
   { nom: L('Studio pro', 'Pro studio'), slots: 3, cost: 15000, note: L('Débloque les sponsors', 'Unlocks sponsors') },
-  { nom: L('Agence d’influenceurs', 'Influencer agency'), slots: 4, cost: 400000 },
-  { nom: L('Siège mondial', 'World headquarters'), slots: 5, cost: 8e6, note: L('Débloque la Chaîne mondiale', 'Unlocks the Global Channel') },
+  { nom: L('Agence d’influenceurs', 'Influencer agency'), slots: 4, cost: 5e6 },
+  { nom: L('Siège mondial', 'World headquarters'), slots: 5, cost: 1e9, note: L('Débloque la Chaîne mondiale', 'Unlocks the Global Channel') },
 ];
 
 const PLATFORMS = [
-  { id: 'miaoutok',   nom: L('MiaouTok', 'MeowTok'),         emoji: '🎵', reach: 1.0, subs: 0,      cost: 0 },
-  { id: 'chatube',    nom: L('ChaTube', 'PurrTube'),         emoji: '▶️', reach: 0.7, subs: 200,    cost: 400 },
-  { id: 'instapatte', nom: L('InstaPatte', 'InstaPaw'),      emoji: '📸', reach: 0.8, subs: 2000,   cost: 4000 },
-  { id: 'twitchat',   nom: 'Twitchat Live',                  emoji: '🎮', reach: 1.0, subs: 20000,  cost: 50000 },
-  { id: 'mondiale',   nom: L('Chaîne mondiale', 'Global Channel'), emoji: '🌍', reach: 2.5, subs: 300000, cost: 2e6, studio: 4 },
+  { id: 'miaoutok',   nom: L('Miaouly', 'Meowly'),         emoji: '🎵', reach: 1.0, subs: 0,      cost: 0 },
+  { id: 'chatube',    nom: L('RonronStream', 'PurrStream'),         emoji: '▶️', reach: 0.7, subs: 200,    cost: 400 },
+  { id: 'instapatte', nom: L('PatteSnap', 'PawSnap'),      emoji: '📸', reach: 0.8, subs: 2000,   cost: 4000 },
+  { id: 'twitchat',   nom: 'CatCast Live',                  emoji: '🎮', reach: 1.0, subs: 20000,  cost: 3e5 },
+  { id: 'mondiale',   nom: L('Chaîne mondiale', 'Global Channel'), emoji: '🌍', reach: 2.5, subs: 1e6, cost: 5e8, studio: 4 },
 ];
 
 const RANKS = [[0, L('🐣 Débutant', '🐣 Beginner')], [100, L('📱 Créateur', '📱 Creator')], [1000, L('⭐ Star montante', '⭐ Rising star')], [10000, L('🔥 Influenceur', '🔥 Influencer')], [100000, L('💎 Célébrité', '💎 Celebrity')], [1e6, L('👑 Légende mondiale', '👑 World legend')], [1e7, L('🌌 Chat le plus célèbre de l’univers', '🌌 Most famous cat in the universe')]];
@@ -253,7 +253,7 @@ const starsOf = (q) => clamp(Math.floor(1 + Math.log(q) / Math.log(1.6)), 1, 5);
 function passiveRate() {
   const b = bonuses();
   const v = S.subs * 0.01 * (1 + b.views) * reach();
-  return { views: v, coins: v * 0.2 * (1 + b.coins), subs: v * 0.002 };
+  return { views: v, coins: v * 0.2 * (1 + b.coins), subs: 0 };
 }
 const upCost = (k) => Math.ceil(UPGRADES[k].base * Math.pow(UPGRADES[k].grow, S.up[k]));
 function tierName(k) {
@@ -262,7 +262,7 @@ function tierName(k) {
   let n = u.tiers[0][1]; for (const [lv, nm] of u.tiers) if (l >= lv) n = nm; return n;
 }
 const rankName = () => { let r = RANKS[0][1]; for (const [s, n] of RANKS) if (S.subs >= s) r = n; return r; };
-const incomeRef = () => Math.max(25, (60 + S.subs * 1.2) * 0.2 * Math.pow(baseQuality(), 0.85) * reach() * (1 + bonuses().views) * (1 + bonuses().coins));
+const incomeRef = () => Math.max(25, (60 + S.subs * 0.5) * 0.2 * Math.pow(baseQuality(), 0.85) * reach() * (1 + bonuses().views) * (1 + bonuses().coins));
 
 /* =====================================================================
    SON
@@ -300,7 +300,7 @@ function startProduction() {
   if (S.prod || S.ready) return;
   const t = S.trends[S.sel]; if (!t) return;
   const decorMatch = S.decors.includes(t.decor);
-  S.prod = { theme: t, decor: decorMatch ? t.decor : (S.decors[S.decors.length - 1] || 'salon'), decorMatch, p: 0, dur: prodDuration(), games: {}, mult: 1, emo: 'malicieux', emoT: 0 };
+  S.prod = { theme: t, decor: decorMatch ? t.decor : (S.decors[S.decors.length - 1] || 'salon'), decorMatch, p: 0, dur: S.videosMade === 0 ? 8 : prodDuration(), games: {}, mult: 1, emo: 'malicieux', emoT: 0 };
   sfx('roulement');
   if (S.tuto === 0) S.tuto = 1;
   dirtyActions();
@@ -319,14 +319,14 @@ function finishProduction() {
 function publish() {
   const r = S.ready; if (!r) return;
   const b = bonuses();
-  let views = (60 + S.subs * 1.2) * Math.pow(r.q, 0.85) * reach() * (1 + b.views) * HYPE[r.theme.hype || 0]
+  let views = (60 + S.subs * 0.5) * Math.pow(r.q, 0.85) * reach() * (1 + b.views) * HYPE[r.theme.hype || 0]
     * (r.decorMatch ? 1.5 : 1) * (r.theme.event ? 1.25 : 1) * rand(0.85, 1.2);
   const viralChance = 0.04 + 0.01 * S.effects.length + 0.02 * (r.theme.hype || 0) + (r.stars >= 5 ? 0.03 : 0);
   const viral = Math.random() < viralChance;
   if (viral) views *= rand(4, 10);
   const vid = {
     id: 'v' + now().toString(36), titre: r.theme.titre, emoji: r.theme.emoji, total: views, got: 0, t: 0,
-    dur: viral ? 45 : 28, viral, stars: r.stars, cpv: 0.2 * (1 + b.coins), spv: 0.05 * (0.8 + 0.1 * r.stars) / (1 + S.subs / 5e6), doubled: false,
+    dur: viral ? 45 : 28, viral, stars: r.stars, cpv: 0.2 * (1 + b.coins), spv: 0.05 * (0.8 + 0.1 * r.stars) / Math.pow(1 + S.subs / 100, 0.9), doubled: false,
   };
   S.videos.unshift(vid); S.videos = S.videos.slice(0, 25);
   S.ready = null; S.videosMade++;
@@ -405,7 +405,7 @@ function newMission() {
   let target;
   switch (type) {
     case 'publish': target = 3 + Math.min(7, Math.floor(tier / 3)); break;
-    case 'views': target = Math.round(Math.max(400, (60 + S.subs * 1.2) * reach() * 6) / 10) * 10; break;
+    case 'views': target = Math.round(Math.max(400, (60 + S.subs * 0.5) * reach() * 6) / 10) * 10; break;
     case 'stars': target = clamp(starsOf(baseQuality()) + 1, 2, 5); break;
     case 'minigame': target = 2 + Math.min(4, Math.floor(tier / 4)); break;
     case 'chest': target = 2; break;
@@ -470,7 +470,7 @@ function completeSponsor() {
 let publishedFx = null;
 function step(dt, passiveFactor = 1) {
   // Tournage
-  if (S.prod) {
+  if (S.prod && !mg) {
     S.prod.p += dt;
     if (S.prod.p >= S.prod.dur) finishProduction();
   }
@@ -517,7 +517,7 @@ function applyOffline(sec) {
     openModal(`<h2>${L('😺 Bon retour !', '😺 Welcome back!')}</h2><p>${L(`Pendant ton absence (${fmtTime(sec)}), tes chats ont continué de faire le buzz :`, `While you were away (${fmtTime(sec)}), your cats kept going viral:`)}</p>
       <div class="reveal"><div class="reward"><div class="e">🪙</div><b>+${fmt(gain.c)}</b><small>${BONUS_TXT.coins}</small></div>
       <div class="reward"><div class="e">👁️</div><b>+${fmt(gain.v)}</b><small>${BONUS_TXT.views}</small></div>
-      <div class="reward"><div class="e">👥</div><b>+${fmt(gain.s)}</b><small>${L('abonnés', 'subscribers')}</small></div></div>
+      ${gain.s >= 1 ? `<div class="reward"><div class="e">👥</div><b>+${fmt(gain.s)}</b><small>${L('abonnés', 'subscribers')}</small></div>` : ''}</div>
       <div class="row"><button class="btn" data-close>${L('Récupérer', 'Collect')}</button>${adsOn() ? `<button class="btn ad" id="offx2">${L('Doubler les pièces', 'Double the coins')}</button>` : ''}</div>`);
     if ($('#offx2')) $('#offx2').onclick = async () => { if (await Ads.rewarded()) { S.coins += gain.c; toast(`+${fmt(gain.c)} 🪙 (x2)`, 'gold'); sfx('cash'); } closeModal(); };
   }
@@ -742,7 +742,7 @@ function renderActions() {
       <div class="sectitle"><span>🎬 ${L('Tournage', 'Filming')} : ${S.prod.theme.titre}</span></div>
       <div class="bar"><i data-live="prodbar"></i></div>
       <div class="sectitle"><span>${L('Au lieu d’attendre…', 'Instead of waiting…')}</span><span data-live="prodtime"></span></div>
-      <div class="mg">${mgb('shot', '📸', L('Prise de vue', 'Photo shoot'))}${mgb('edit', '🎬', L('Montage', 'Editing'))}${mgb('trend', '🔥', L('Tendance', 'Trending'))}</div>
+      <div class="mg ${S.tuto === 1 ? 'pulse-soft' : ''}">${mgb('shot', '📸', L('Prise de vue', 'Photo shoot'))}${mgb('edit', '🎬', L('Montage', 'Editing'))}${mgb('trend', '🔥', L('Tendance', 'Trending'))}</div>
       <div class="sectitle"><span>${L('Qualité prévue', 'Expected quality')}</span><span class="stars" style="font-size:16px" data-live="prodstars"></span></div>
       ${adBtn(`<button class="btn ad full" data-act="ad-speed">${L('Terminer le montage maintenant', 'Finish editing now')}</button>`)}
     </div>`;
@@ -752,7 +752,7 @@ function renderActions() {
       <div class="sectitle"><span>✅ ${r.theme.titre}</span></div>
       <div class="stars">${starsHtml(r.stars)}</div>
       <small style="color:var(--mute);text-align:center">${r.decorMatch ? L('🎯 Décor parfait : +50 % de vues · ', '🎯 Perfect set: +50% views · ') : ''}${HYPE[r.theme.hype || 0] > 1 ? `🔥 ${L('Tendance', 'Trend')} x${HYPE[r.theme.hype]} · ` : ''}${S.platforms.length} ${L('plateforme(s)', 'platform(s)')}</small>
-      <button class="btn go big full" data-act="publish">🚀 ${L('PUBLIER', 'POST IT')}</button>
+      <button class="btn go big full ${S.tuto === 2 ? 'pulse' : ''}" data-act="publish">🚀 ${L('PUBLIER', 'POST IT')}</button>
     </div>`;
   } else {
     el.innerHTML = `<div class="sectitle"><span>🔥 ${L('Tendances du moment', 'Trending now')}</span><span data-live="trendtime"></span></div>
@@ -763,7 +763,7 @@ function renderActions() {
           <span><b>${t.titre}</b><small>${DECOR[t.decor]?.label || t.decor} ${ok ? `✅ +50${PCT}` : '🔒'}${t.event ? ` · ${EVENTS[EVENT].emoji} ${L('événement', 'event')}` : ''}</small></span>
           <span class="hype">${'🔥'.repeat((t.hype || 0) + 1)}</span></button>`;
       }).join('')}</div>
-      <button class="btn primary big full" data-act="shoot">🎬 ${L('TOURNER', 'FILM IT')} (${fmtTime(Math.ceil(prodDuration()))})</button>`;
+      <button class="btn primary big full ${S.tuto === 0 ? 'pulse' : ''}" data-act="shoot">🎬 ${L('TOURNER', 'FILM IT')} (${fmtTime(S.videosMade === 0 ? 8 : Math.ceil(prodDuration()))})</button>`;
   }
 }
 
@@ -1022,7 +1022,7 @@ function endMinigame(score) {
   sfx(score >= 0.6 ? 'fanfare' : 'triste');
   $('#modalBox').innerHTML = `<h2>${grade}</h2><p>Score : <b>${Math.round(score * 100)}${PCT}</b></p>
     <div class="reveal"><div class="reward"><div class="e">⭐</div><b>+${Math.round(score * 50)}${PCT}</b><small>${BONUS_TXT.quality}</small></div><div class="reward"><div class="e">⏩</div><b>−${Math.round((0.25 + 0.35 * score) * 100)}${PCT}</b><small>${L('temps restant', 'time left')}</small></div></div>
-    <button class="btn primary big full" data-close>Continuer</button>`;
+    <button class="btn primary big full" data-close>${L('Continuer', 'Continue')}</button>`;
   $('#modal').dataset.closable = '1';
   window.removeEventListener('keydown', mg.onKey); mg.stop = true; mg = null;
   dirtyActions();
@@ -1042,8 +1042,8 @@ function mgShot(m) {
     const sc2 = d < 0.02 ? 1 : d < m.zw / 2 ? 0.75 : d < m.zw ? 0.3 : 0;
     m.shots.push(sc2); m.flash = 1; m.emo = sc2 >= 1 ? 'choque' : sc2 >= 0.75 ? 'rire' : sc2 > 0 ? 'malicieux' : 'colere';
     sfx(sc2 >= 0.75 ? 'ding' : sc2 > 0 ? 'pop' : 'scratch');
-    m.wait = 0.8; m.speed += 0.35;
-    if (m.shots.length >= 3) setTimeout(() => endMinigame(m.shots.reduce((a, b) => a + b, 0) / 3), 900); else setTimeout(newZone, 700);
+    m.wait = 0.6; m.speed += 0.35;
+    if (m.shots.length >= 3) setTimeout(() => endMinigame(m.shots.reduce((a, b) => a + b, 0) / 3), 900); else setTimeout(newZone, 500);
   };
   m.wait = 0;
   m.update = (dt) => { if (m.wait > 0) { m.wait -= dt; return; } m.x += m.dir * m.speed * dt; if (m.x > 1) { m.x = 1; m.dir = -1; } if (m.x < 0) { m.x = 0; m.dir = 1; } m.flash = Math.max(0, m.flash - dt * 2.5); };
@@ -1110,7 +1110,7 @@ function mgEdit(m) {
 
 /* 🔥 Tendance virale : attraper les hashtags */
 function mgTrend(m) {
-  const GOOD = L(['#chat', '#viral', '#pourtoi', '#miaou', '#fyp', '#drôle', '#chatdrôle', '#trend', '#catsoftiktok', '#mignon'], ['#cat', '#viral', '#foryou', '#meow', '#fyp', '#funny', '#funnycat', '#trend', '#catsoftiktok', '#cute']);
+  const GOOD = L(['#chat', '#viral', '#pourtoi', '#miaou', '#fyp', '#drôle', '#chatdrôle', '#trend', '#chatsdunet', '#mignon'], ['#cat', '#viral', '#foryou', '#meow', '#fyp', '#funny', '#funnycat', '#trend', '#catsofinternet', '#cute']);
   const BAD = L(['#ennui', '#spam', '#flop', '#cringe', '#bug'], ['#boring', '#spam', '#flop', '#cringe', '#bug']);
   m.tags = []; m.good = 0; m.bad = 0; m.spawned = 0; m.next = 0; m.pops = [];
   m.tap = (x, y) => {
