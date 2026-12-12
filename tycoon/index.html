@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>Chatastrophe Studio Tycoon — Dirige une agence de chats influenceurs</title>
+  <meta name="description" content="Tourne des vidéos de chats, deviens viral, collectionne des chats influenceurs rares et bâtis la plus grande chaîne du monde." />
+  <meta name="theme-color" content="#1A1020" />
+  <meta property="og:title" content="Chatastrophe Studio Tycoon 🐱🎬" />
+  <meta property="og:description" content="Dirige une agence de créateurs de contenu… composée de chats." />
+  <meta property="og:image" content="https://generator.jercat.fr/og-image.png" />
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <script>
+    // Les chemins relatifs exigent une barre finale (/tycoon → /tycoon/)
+    if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+  </script>
+  <link rel="preload" href="../fonts/luckiest-guy.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hud">
+    <div class="brand">
+      <div class="logo">🎬</div>
+      <div class="brand-txt"><h1>Chatastrophe <span>Tycoon</span></h1><small id="rank">🐣 Débutant</small></div>
+    </div>
+    <div class="stats">
+      <div class="stat" title="Pièces"><b>🪙</b><span id="sCoins">0</span><em id="sRate"></em></div>
+      <div class="stat" title="Abonnés"><b>👥</b><span id="sSubs">0</span></div>
+      <div class="stat" title="Vues totales"><b>👁️</b><span id="sViews">0</span></div>
+    </div>
+    <div class="hud-right">
+      <button id="eventBadge" class="pill event" hidden></button>
+      <button id="btnSound" class="icon-btn" title="Son">🔊</button>
+    </div>
+  </header>
+
+  <main class="game">
+    <section class="stage">
+      <div class="phone">
+        <div class="notch"></div>
+        <canvas id="phone" width="360" height="640" aria-label="Studio"></canvas>
+      </div>
+      <div id="hint" class="hint" hidden></div>
+      <div id="actions" class="actions"></div>
+    </section>
+
+    <section class="side">
+      <nav class="tabs" id="tabs">
+        <button data-tab="studio" class="active">🎬<span>Studio</span></button>
+        <button data-tab="chats">🐱<span>Chats</span></button>
+        <button data-tab="coffres">🎁<span>Coffres</span><i class="badge" id="bChests" hidden></i></button>
+        <button data-tab="videos">📺<span>Vidéos</span></button>
+        <button data-tab="missions">🎯<span>Missions</span><i class="badge" id="bMissions" hidden></i></button>
+        <button data-tab="sponsors">🤝<span>Sponsors</span></button>
+      </nav>
+      <div id="tabBody" class="tab-body"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" hidden><div class="modal-box" id="modalBox"></div></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

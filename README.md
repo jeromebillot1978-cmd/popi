@@ -25,6 +25,23 @@ Tout tourne **dans le navigateur** : scénario, voix, sous-titres, rendu, export
 
 ---
 
+## 🎮 Chatastrophe Studio Tycoon (`/tycoon/`)
+
+Jeu idle/tycoon : tu diriges une agence de créateurs de contenu… composée de chats. Il réutilise le chat dessiné (`js/cat.js`), les décors (`js/scenes.js`), les bruitages (`js/audio.js`) et les concepts (`js/data.js`) du générateur.
+
+- **Boucle** : choisir une tendance → tourner → publier → vues en direct → abonnés → pièces → améliorations.
+- **Progression** : caméra, voix & micro, éclairage, montage · 5 niveaux de studio (1 → 5 chats dans l’équipe) · 15 décors · 5 plateformes (jusqu’à la Chaîne mondiale).
+- **Collection** : 20 chats (Commun → Mythique, dont 4 exclusifs d’événement), niveaux par doublons.
+- **Coffres** Bronze / Argent / Or / Festif toutes les 3 à 5 min : pièces, chats, décors, effets spéciaux, tenues.
+- **Mini-jeux** pendant le tournage : 📸 Prise de vue (timing), 🎬 Montage (rythme), 🔥 Tendance virale (attraper les hashtags).
+- **Événements** automatiques selon la date : Noël, Halloween, Saint-Valentin, Été (test : `/tycoon/?event=halloween`).
+- **Sponsors**, **missions**, gains hors ligne (2 h max).
+- **Pubs récompensées** : doubler les vues, coffre immédiat, terminer le montage, chat légendaire invité, gains hors ligne x2. Le module `Ads` utilise le SDK Playgama (`window.bridge`) ou CrazyGames s’ils sont chargés, sinon une pub de démonstration.
+
+Sauvegarde dans le navigateur (`localStorage`). Remise à zéro : `tycoon.reset()` dans la console.
+
+---
+
 ## 🚀 Déployer sur Vercel (sans coder)
 
 ### Option A — Glisser-déposer (le plus simple)

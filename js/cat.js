@@ -312,6 +312,59 @@ function drawHat(c, k, t) {
       [[-80, -180, '#FF2D55'], [0, -190, '#2EE6FF'], [80, -180, '#3CFF6B']].forEach(([x, y, col]) => { ell(c, x, y, 16, 16); c.fillStyle = col; c.fill(); c.lineWidth = 5; c.stroke(); });
       break;
     }
+    /* --- Accessoires du jeu « Studio Tycoon » (non listés dans le générateur) --- */
+    case 'pirate': {
+      c.fillStyle = '#1C1C22';
+      c.beginPath(); c.moveTo(-260, -140); c.quadraticCurveTo(-120, -200, 0, -330); c.quadraticCurveTo(120, -200, 260, -140); c.quadraticCurveTo(0, -190, -260, -140); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#FFCC2E'; c.beginPath(); c.moveTo(-230, -150); c.quadraticCurveTo(0, -200, 230, -150); c.lineWidth = 10; c.strokeStyle = '#FFCC2E'; c.stroke();
+      c.strokeStyle = '#1E1419'; c.lineWidth = 6;
+      ell(c, 0, -240, 30, 26); c.fillStyle = '#FFFFFF'; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-40, -195); c.lineTo(40, -175); c.moveTo(40, -195); c.lineTo(-40, -175); c.lineWidth = 9; c.strokeStyle = '#FFFFFF'; c.stroke();
+      break;
+    }
+    case 'casque_dj': {
+      c.lineWidth = 30; c.strokeStyle = '#1E1419'; c.beginPath(); c.arc(0, -10, 250, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      c.lineWidth = 18; c.strokeStyle = '#FF2D9B'; c.beginPath(); c.arc(0, -10, 250, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+      const pulse = 1 + Math.sin(t * 8) * 0.04;
+      [-1, 1].forEach(sd => { c.save(); c.translate(sd * 238, -20); c.scale(pulse, pulse); c.beginPath(); c.roundRect(-45, -80, 90, 150, 36); c.fillStyle = '#2EE6FF'; c.fill(); c.lineWidth = 9; c.strokeStyle = '#1E1419'; c.stroke(); ell(c, 0, -5, 22, 40); c.fillStyle = '#FF2D9B'; c.fill(); c.restore(); });
+      break;
+    }
+    case 'casque_espace': {
+      c.save(); ell(c, 0, 0, 300, 285); c.fillStyle = 'rgba(160,220,255,0.18)'; c.fill(); c.lineWidth = 12; c.strokeStyle = '#DDE8F5'; c.stroke();
+      c.beginPath(); c.ellipse(-120, -150, 60, 26, -0.6, 0, TAU); c.fillStyle = 'rgba(255,255,255,0.55)'; c.fill();
+      c.restore();
+      c.lineWidth = 7; c.strokeStyle = '#1E1419'; c.beginPath(); c.moveTo(0, -285); c.lineTo(0, -350); c.stroke();
+      ell(c, 0, -360, 18, 18); c.fillStyle = (Math.sin(t * 6) > 0) ? '#FF2D55' : '#FFE14D'; c.fill(); c.stroke();
+      break;
+    }
+    case 'bonnet_noel': {
+      const flop = Math.sin(t * 2.2) * 18;
+      c.beginPath(); c.moveTo(-180, -150); c.quadraticCurveTo(-30, -360, 150 + flop, -320); c.quadraticCurveTo(250 + flop, -280, 240 + flop, -190); c.quadraticCurveTo(120, -230, 180, -150); c.closePath();
+      c.fillStyle = '#E8213C'; c.fill(); c.stroke();
+      ell(c, 0, -150, 195, 38); c.fillStyle = '#FFFFFF'; c.fill(); c.stroke();
+      ell(c, 245 + flop, -180, 38, 38); c.fill(); c.stroke();
+      break;
+    }
+    case 'chapeau_sorciere': {
+      ell(c, 0, -150, 290, 48); c.fillStyle = '#3B1E6B'; c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-140, -160); c.lineTo(40, -470 + Math.sin(t * 2) * 10); c.lineTo(140, -160); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#FF8A1F'; c.fillRect(-128, -215, 256, 40); c.strokeRect(-128, -215, 256, 40);
+      star(c, 20, -320, 22, '#FFE14D');
+      break;
+    }
+    case 'aureole': {
+      c.save(); c.globalAlpha = 0.85 + Math.sin(t * 4) * 0.15;
+      ell(c, 0, -290, 170, 40); c.lineWidth = 22; c.strokeStyle = '#FFE14D'; c.stroke();
+      c.lineWidth = 6; c.strokeStyle = '#FFF6C9'; c.stroke(); c.restore();
+      break;
+    }
+    case 'cornes_cosmiques': {
+      [-1, 1].forEach(sd => { c.save(); c.scale(sd, 1);
+        const g = c.createLinearGradient(100, -150, 200, -380); g.addColorStop(0, '#7C5CFF'); g.addColorStop(1, '#2EE6FF');
+        c.beginPath(); c.moveTo(70, -170); c.quadraticCurveTo(140, -300, 210, -390); c.quadraticCurveTo(190, -260, 150, -150); c.closePath(); c.fillStyle = g; c.fill(); c.stroke(); c.restore(); });
+      for (let k = 0; k < 5; k++) { const a = t * 1.5 + k * TAU / 5; star(c, Math.cos(a) * 280, -200 + Math.sin(a) * 60, 14, k % 2 ? '#FFE14D' : '#2EE6FF'); }
+      break;
+    }
   }
 }
 
