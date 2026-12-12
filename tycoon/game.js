@@ -3,10 +3,13 @@
  * Dirige une agence de créateurs de contenu… composée de chats.
  * Réutilise le chat dessiné, les décors et les bruitages du générateur Chatastrophe Studio.
  */
+import { P, L, setLang, load, store, erase, loadingDone, gameplayStart, gameplayStop, happytime, adsOn, rewarded, midgame } from './platform.js';
 import { drawCat, heart, star } from '../js/cat.js';
-import { drawScene, setSceneScale, W, H } from '../js/scenes.js';
+import { drawScene, setSceneScale, W, H, SCENE_TEXT } from '../js/scenes.js';
 import { audio } from '../js/audio.js';
 import { CONCEPTS, SCENES as SCENE_LABELS } from '../js/data.js';
+
+if (P.lang === 'en') { SCENE_TEXT.tribunal = 'SUPREME COURT OF KIBBLE'; SCENE_TEXT.gym = 'NO NAP = NO GAINS'; }
 
 const $ = (s) => document.querySelector(s);
 const TAU = Math.PI * 2;
@@ -14,136 +17,163 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => Date.now();
+const PCT = L(' %', '%');
 
 /* =====================================================================
    DONNÉES
    ===================================================================== */
 const RARITY = {
-  commun:     { label: 'Commun',     col: '#9AA3B2' },
-  rare:       { label: 'Rare',       col: '#3DA5FF' },
-  epique:     { label: 'Épique',     col: '#B05CFF' },
-  legendaire: { label: 'Légendaire', col: '#FFB020' },
-  mythique:   { label: 'Mythique',   col: '#FF3DA0' },
+  commun:     { label: L('Commun', 'Common'),         col: '#9AA3B2' },
+  rare:       { label: 'Rare',                         col: '#3DA5FF' },
+  epique:     { label: L('Épique', 'Epic'),           col: '#B05CFF' },
+  legendaire: { label: L('Légendaire', 'Legendary'),  col: '#FFB020' },
+  mythique:   { label: L('Mythique', 'Mythic'),       col: '#FF3DA0' },
 };
 const RAR_ORDER = ['commun', 'rare', 'epique', 'legendaire', 'mythique'];
 
 // bonus : views (vues), coins (pièces), speed (vitesse de tournage), quality (qualité)
 const CATS = [
-  { id: 'moustache',  nom: 'Moustache',           r: 'commun', fur: 'roux',    acc: {}, emo: 'malicieux', bonus: { views: 0.10 }, desc: 'Le fondateur de l’agence.' },
-  { id: 'pantoufle',  nom: 'Pantoufle',           r: 'commun', fur: 'gris',    acc: { tete: 'bonnet_nuit' }, emo: 'dodo', bonus: { speed: 0.06 }, desc: 'Tourne vite… pour retourner dormir.' },
-  { id: 'biscotte',   nom: 'Biscotte',            r: 'commun', fur: 'blanc',   acc: { cou: 'bavoir' }, emo: 'gourmand', bonus: { coins: 0.10 }, desc: 'Négocie ses cachets en croquettes.' },
-  { id: 'grisou',     nom: 'Grisou le Grincheux', r: 'commun', fur: 'tabby',   acc: { cou: 'cravate' }, emo: 'suspicieux', bonus: { quality: 0.08 }, desc: 'Critique tout. Surtout ton cadrage.' },
-  { id: 'influenceur',nom: 'Chat Influenceur',    r: 'rare',   fur: 'siamois', acc: { visage: 'lunettes_soleil' }, emo: 'fier', bonus: { views: 0.25 }, desc: 'Lien en bio. Code promo MIAOU.' },
-  { id: 'chef',       nom: 'Chat Chef',           r: 'rare',   fur: 'tabby',   acc: { tete: 'toque' }, emo: 'gourmand', bonus: { coins: 0.22 }, desc: 'Ses recettes font des millions de vues.' },
-  { id: 'coach',      nom: 'Chat Coach',          r: 'rare',   fur: 'gris',    acc: { tete: 'bandeau' }, emo: 'rire', bonus: { speed: 0.14 }, desc: '3 tournages, 2 siestes, 1 pompe.' },
-  { id: 'savant',     nom: 'Chat Savant',         r: 'rare',   fur: 'blanc',   acc: { visage: 'lunettes_rondes', cou: 'noeud_pap' }, emo: 'malicieux', bonus: { quality: 0.18 }, desc: 'A calculé l’algorithme. Approximativement.' },
-  { id: 'ninja',      nom: 'Chat Ninja',          r: 'epique', fur: 'noir',    acc: { visage: 'masque', tete: 'bonnet' }, emo: 'suspicieux', bonus: { speed: 0.22, quality: 0.1 }, desc: 'Monte une vidéo avant que tu cliques.' },
-  { id: 'pirate',     nom: 'Chat Pirate',         r: 'epique', fur: 'calico',  acc: { tete: 'pirate', cou: 'chaine_or' }, emo: 'malicieux', bonus: { coins: 0.45 }, desc: 'Le trésor, c’était les abonnés.' },
-  { id: 'dj',         nom: 'Chat DJ',             r: 'epique', fur: 'gris',    acc: { tete: 'casque_dj', visage: 'lunettes_soleil' }, emo: 'rire', bonus: { views: 0.5 }, desc: 'Ses sons tournent sur toutes les plateformes.' },
-  { id: 'president',  nom: 'Chat Président',      r: 'legendaire', fur: 'blanc', acc: { tete: 'haut_de_forme', cou: 'echarpe' }, emo: 'fier', bonus: { views: 0.4, coins: 0.6 }, desc: 'Élu à 100 % des croquettes.' },
-  { id: 'milliardaire', nom: 'Chat Milliardaire', r: 'legendaire', fur: 'tabby', acc: { tete: 'haut_de_forme', visage: 'monocle', cou: 'chaine_or' }, emo: 'fier', bonus: { coins: 1.2 }, desc: 'Il a racheté l’algorithme.' },
-  { id: 'superstar',  nom: 'Chat Superstar',      r: 'legendaire', fur: 'siamois', acc: { tete: 'couronne', visage: 'lunettes_soleil' }, emo: 'amour', bonus: { views: 1.0, quality: 0.2 }, desc: 'Un clin d’œil = 1 million de vues.' },
-  { id: 'cosmique',   nom: 'Chat Cosmique',       r: 'mythique', fur: 'noir',  acc: { tete: 'casque_espace' }, emo: 'choque', bonus: { views: 1.5, coins: 1.0, quality: 0.3 }, desc: 'Diffuse en direct depuis l’orbite.' },
-  { id: 'galactique', nom: 'Chat Galactique',     r: 'mythique', fur: 'calico', acc: { tete: 'cornes_cosmiques', cou: 'chaine_or' }, emo: 'malicieux', bonus: { views: 1.2, speed: 0.25, coins: 1.2 }, desc: 'Son audience compte plusieurs planètes.' },
+  { id: 'moustache',  nom: L('Moustache', 'Whiskers'), r: 'commun', fur: 'roux', acc: {}, emo: 'malicieux', bonus: { views: 0.10 }, desc: L('Le fondateur de l’agence.', 'The founder of the agency.') },
+  { id: 'pantoufle',  nom: L('Pantoufle', 'Slipper'), r: 'commun', fur: 'gris', acc: { tete: 'bonnet_nuit' }, emo: 'dodo', bonus: { speed: 0.06 } },
+  { id: 'biscotte',   nom: L('Biscotte', 'Biscuit'), r: 'commun', fur: 'blanc', acc: { cou: 'bavoir' }, emo: 'gourmand', bonus: { coins: 0.10 } },
+  { id: 'grisou',     nom: L('Grisou le Grincheux', 'Grumpy Grey'), r: 'commun', fur: 'tabby', acc: { cou: 'cravate' }, emo: 'suspicieux', bonus: { quality: 0.08 } },
+  { id: 'influenceur',nom: L('Chat Influenceur', 'Influencer Cat'), r: 'rare', fur: 'siamois', acc: { visage: 'lunettes_soleil' }, emo: 'fier', bonus: { views: 0.25 } },
+  { id: 'chef',       nom: L('Chat Chef', 'Chef Cat'), r: 'rare', fur: 'tabby', acc: { tete: 'toque' }, emo: 'gourmand', bonus: { coins: 0.22 } },
+  { id: 'coach',      nom: L('Chat Coach', 'Coach Cat'), r: 'rare', fur: 'gris', acc: { tete: 'bandeau' }, emo: 'rire', bonus: { speed: 0.14 } },
+  { id: 'savant',     nom: L('Chat Savant', 'Professor Cat'), r: 'rare', fur: 'blanc', acc: { visage: 'lunettes_rondes', cou: 'noeud_pap' }, emo: 'malicieux', bonus: { quality: 0.18 } },
+  { id: 'ninja',      nom: L('Chat Ninja', 'Ninja Cat'), r: 'epique', fur: 'noir', acc: { visage: 'masque', tete: 'bonnet' }, emo: 'suspicieux', bonus: { speed: 0.22, quality: 0.1 } },
+  { id: 'pirate',     nom: L('Chat Pirate', 'Pirate Cat'), r: 'epique', fur: 'calico', acc: { tete: 'pirate', cou: 'chaine_or' }, emo: 'malicieux', bonus: { coins: 0.45 } },
+  { id: 'dj',         nom: L('Chat DJ', 'DJ Cat'), r: 'epique', fur: 'gris', acc: { tete: 'casque_dj', visage: 'lunettes_soleil' }, emo: 'rire', bonus: { views: 0.5 } },
+  { id: 'president',  nom: L('Chat Président', 'President Cat'), r: 'legendaire', fur: 'blanc', acc: { tete: 'haut_de_forme', cou: 'echarpe' }, emo: 'fier', bonus: { views: 0.4, coins: 0.6 } },
+  { id: 'milliardaire', nom: L('Chat Milliardaire', 'Billionaire Cat'), r: 'legendaire', fur: 'tabby', acc: { tete: 'haut_de_forme', visage: 'monocle', cou: 'chaine_or' }, emo: 'fier', bonus: { coins: 1.2 } },
+  { id: 'superstar',  nom: L('Chat Superstar', 'Superstar Cat'), r: 'legendaire', fur: 'siamois', acc: { tete: 'couronne', visage: 'lunettes_soleil' }, emo: 'amour', bonus: { views: 1.0, quality: 0.2 } },
+  { id: 'cosmique',   nom: L('Chat Cosmique', 'Cosmic Cat'), r: 'mythique', fur: 'noir', acc: { tete: 'casque_espace' }, emo: 'choque', bonus: { views: 1.5, coins: 1.0, quality: 0.3 } },
+  { id: 'galactique', nom: L('Chat Galactique', 'Galactic Cat'), r: 'mythique', fur: 'calico', acc: { tete: 'cornes_cosmiques', cou: 'chaine_or' }, emo: 'malicieux', bonus: { views: 1.2, speed: 0.25, coins: 1.2 } },
   // Chats d'événement
-  { id: 'perenoel',   nom: 'Chat Père Noël',      r: 'legendaire', fur: 'roux', acc: { tete: 'bonnet_noel', cou: 'noeud_pap' }, emo: 'rire', bonus: { views: 0.8, coins: 0.8 }, event: 'noel', desc: 'Exclusif Noël. Livre des vues, pas des cadeaux.' },
-  { id: 'sorcier',    nom: 'Chat Sorcier',        r: 'legendaire', fur: 'noir', acc: { tete: 'chapeau_sorciere' }, emo: 'malicieux', bonus: { views: 0.6, quality: 0.4 }, event: 'halloween', desc: 'Exclusif Halloween. Ses vidéos sont envoûtantes.' },
-  { id: 'surfeur',    nom: 'Chat Surfeur',        r: 'legendaire', fur: 'roux', acc: { tete: 'chapeau_paille', visage: 'lunettes_soleil' }, emo: 'rire', bonus: { views: 0.7, speed: 0.2 }, event: 'ete', desc: 'Exclusif Été. Surfe sur toutes les tendances.' },
-  { id: 'cupidon',    nom: 'Chat Cupidon',        r: 'legendaire', fur: 'blanc', acc: { tete: 'aureole', cou: 'noeud_pap' }, emo: 'amour', bonus: { views: 0.9, coins: 0.5 }, event: 'valentin', desc: 'Exclusif Saint-Valentin. Tout le monde like.' },
+  { id: 'perenoel',   nom: L('Chat Père Noël', 'Santa Cat'), r: 'legendaire', fur: 'roux', acc: { tete: 'bonnet_noel', cou: 'noeud_pap' }, emo: 'rire', bonus: { views: 0.8, coins: 0.8 }, event: 'noel' },
+  { id: 'sorcier',    nom: L('Chat Sorcier', 'Wizard Cat'), r: 'legendaire', fur: 'noir', acc: { tete: 'chapeau_sorciere' }, emo: 'malicieux', bonus: { views: 0.6, quality: 0.4 }, event: 'halloween' },
+  { id: 'surfeur',    nom: L('Chat Surfeur', 'Surfer Cat'), r: 'legendaire', fur: 'roux', acc: { tete: 'chapeau_paille', visage: 'lunettes_soleil' }, emo: 'rire', bonus: { views: 0.7, speed: 0.2 }, event: 'ete' },
+  { id: 'cupidon',    nom: L('Chat Cupidon', 'Cupid Cat'), r: 'legendaire', fur: 'blanc', acc: { tete: 'aureole', cou: 'noeud_pap' }, emo: 'amour', bonus: { views: 0.9, coins: 0.5 }, event: 'valentin' },
 ];
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
-const BONUS_TXT = { views: 'vues', coins: 'pièces', speed: 'vitesse', quality: 'qualité' };
+const BONUS_TXT = { views: L('vues', 'views'), coins: L('pièces', 'coins'), speed: L('vitesse', 'speed'), quality: L('qualité', 'quality') };
 
 const EVENTS = {
-  noel: { nom: 'Noël', emoji: '🎄', cat: 'perenoel', test: (m, d) => (m === 12) || (m === 1 && d <= 6), fx: 'neige',
+  noel: { nom: L('Noël', 'Christmas'), emoji: '🎄', cat: 'perenoel', test: (m, d) => (m === 12) || (m === 1 && d <= 6), fx: 'neige',
     themes: [
-      { id: 'ev_sapin', titre: 'Mon chat contre le sapin de Noël', emoji: '🎄', decor: 'salon', hook: 'POV : {nom} a vu le *sapin*. Le sapin n’a pas survécu.' },
-      { id: 'ev_cadeaux', titre: 'Mon chat ouvre TOUS les cadeaux', emoji: '🎁', decor: 'salon', hook: 'Les cadeaux étaient pour toute la famille. {nom} n’était *pas d’accord*.' },
-      { id: 'ev_traineau', titre: 'Mon chat remplace le Père Noël', emoji: '🎅', decor: 'nuit', hook: 'Cette année, les cadeaux sont livrés par *{nom}*. En retard.' },
+      { id: 'ev_sapin', titre: L('Mon chat contre le sapin de Noël', 'My cat vs. the Christmas tree'), emoji: '🎄', decor: 'salon', hook: L('POV : {nom} a vu le *sapin*. Le sapin n’a pas survécu.', 'POV: {nom} saw the *tree*. The tree did not survive.') },
+      { id: 'ev_cadeaux', titre: L('Mon chat ouvre TOUS les cadeaux', 'My cat opens ALL the presents'), emoji: '🎁', decor: 'salon', hook: L('Les cadeaux étaient pour toute la famille. {nom} n’était *pas d’accord*.', 'The presents were for the whole family. {nom} *disagreed*.') },
+      { id: 'ev_traineau', titre: L('Mon chat remplace le Père Noël', 'My cat replaces Santa'), emoji: '🎅', decor: 'nuit', hook: L('Cette année, les cadeaux sont livrés par *{nom}*. En retard.', 'This year, presents are delivered by *{nom}*. Late.') },
     ] },
   halloween: { nom: 'Halloween', emoji: '🎃', cat: 'sorcier', test: (m, d) => (m === 10 && d >= 15) || (m === 11 && d <= 5), fx: 'chauves',
     themes: [
-      { id: 'ev_citrouille', titre: 'Mon chat a peur de la citrouille', emoji: '🎃', decor: 'nuit', hook: '{nom} vs une *citrouille*. Qui gagne ?' },
-      { id: 'ev_fantome', titre: 'Mon chat chasse les fantômes', emoji: '👻', decor: 'chambre', hook: 'Il fixe le mur depuis 3 heures. Il *sait* quelque chose.' },
-      { id: 'ev_bonbons', titre: 'Mon chat vole tous les bonbons', emoji: '🍬', decor: 'cuisine', hook: 'Des bonbons ou un *sort*. {nom} a choisi les deux.' },
+      { id: 'ev_citrouille', titre: L('Mon chat a peur de la citrouille', 'My cat is scared of the pumpkin'), emoji: '🎃', decor: 'nuit', hook: L('{nom} contre une *citrouille*. Qui gagne ?', '{nom} vs. a *pumpkin*. Who wins?') },
+      { id: 'ev_fantome', titre: L('Mon chat chasse les fantômes', 'My cat hunts ghosts'), emoji: '👻', decor: 'chambre', hook: L('Il fixe le mur depuis 3 heures. Il *sait* quelque chose.', 'He has been staring at the wall for 3 hours. He *knows* something.') },
+      { id: 'ev_bonbons', titre: L('Mon chat vole tous les bonbons', 'My cat steals all the candy'), emoji: '🍬', decor: 'cuisine', hook: L('Des bonbons ou un *sort*. {nom} a choisi les deux.', 'Trick or *treat*. {nom} chose both.') },
     ] },
-  valentin: { nom: 'Saint-Valentin', emoji: '💘', cat: 'cupidon', test: (m, d) => m === 2 && d <= 20, fx: 'coeurs',
+  valentin: { nom: L('Saint-Valentin', 'Valentine’s Day'), emoji: '💘', cat: 'cupidon', test: (m, d) => m === 2 && d <= 20, fx: 'coeurs',
     themes: [
-      { id: 'ev_rdv', titre: 'Le premier rendez-vous de mon chat', emoji: '💘', decor: 'restaurant', hook: '{nom} a un *rendez-vous*. Il a mangé le bouquet.' },
-      { id: 'ev_lettre', titre: 'Mon chat écrit une lettre d’amour', emoji: '💌', decor: 'chambre', hook: 'Chère gamelle, je t’*aime*.' },
+      { id: 'ev_rdv', titre: L('Le premier rendez-vous de mon chat', 'My cat’s first date'), emoji: '💘', decor: 'restaurant', hook: L('{nom} a un *rendez-vous*. Il a mangé le bouquet.', '{nom} has a *date*. He ate the bouquet.') },
+      { id: 'ev_lettre', titre: L('Mon chat écrit une lettre d’amour', 'My cat writes a love letter'), emoji: '💌', decor: 'chambre', hook: L('Chère gamelle, je t’*aime*.', 'Dear food bowl, I *love* you.') },
     ] },
-  ete: { nom: 'Été', emoji: '☀️', cat: 'surfeur', test: (m, d) => (m === 6 && d >= 21) || m === 7 || m === 8, fx: 'soleil',
+  ete: { nom: L('Été', 'Summer'), emoji: '☀️', cat: 'surfeur', test: (m, d) => (m === 6 && d >= 21) || m === 7 || m === 8, fx: 'soleil',
     themes: [
-      { id: 'ev_plage', titre: 'Mon chat découvre la mer', emoji: '🌊', decor: 'plage', hook: 'Ça, c’est la tête de {nom} quand il voit *toute cette eau*.' },
-      { id: 'ev_glace', titre: 'Mon chat contre une glace', emoji: '🍦', decor: 'plage', hook: 'Il a goûté la glace. Il a *regretté*. Il a recommencé.' },
+      { id: 'ev_plage', titre: L('Mon chat découvre la mer', 'My cat discovers the sea'), emoji: '🌊', decor: 'plage', hook: L('La tête de {nom} quand il voit *toute cette eau*.', '{nom}’s face when he sees *all that water*.') },
+      { id: 'ev_glace', titre: L('Mon chat contre une glace', 'My cat vs. an ice cream'), emoji: '🍦', decor: 'plage', hook: L('Il a goûté la glace. Il a *regretté*. Il a recommencé.', 'He tasted the ice cream. He *regretted* it. He did it again.') },
     ] },
 };
 
+const DECOR_EN = { salon: '🛋️ Living room', chambre: '🛏️ Bedroom', cuisine: '🍳 Kitchen', bureau: '💼 Office', studio: '📱 Influencer studio', restaurant: '🍽️ Restaurant', plage: '🏝️ Beach', salle_sport: '🏋️ Gym', nuit: '🌙 City at night', labo: '🧪 Laboratory', internet: '💻 The Internet', tribunal: '⚖️ Courtroom', palais: '🏛️ Presidential palace', coffre: '💰 Vault', espace: '🚀 Space' };
 const DECORS = [
   ['salon', 0], ['chambre', 150], ['cuisine', 350], ['bureau', 800], ['studio', 1800], ['restaurant', 4000],
   ['plage', 9000], ['salle_sport', 20000], ['nuit', 45000], ['labo', 100000], ['internet', 220000],
   ['tribunal', 500000], ['palais', 1.1e6], ['coffre', 2.5e6], ['espace', 6e6],
-].map(([id, cost]) => ({ id, cost, label: SCENE_LABELS[id] || id }));
+].map(([id, cost]) => ({ id, cost, label: L(SCENE_LABELS[id] || id, DECOR_EN[id] || id) }));
 const DECOR = Object.fromEntries(DECORS.map(d => [d.id, d]));
 
 const EFFECTS = {
-  confettis: '🎉 Confettis', paillettes: '✨ Paillettes', coeurs: '💖 Pluie de cœurs', eclairs: '⚡ Éclairs', arcenciel: '🌈 Arc-en-ciel', etoiles: '⭐ Étoiles filantes',
+  confettis: L('🎉 Confettis', '🎉 Confetti'), paillettes: L('✨ Paillettes', '✨ Glitter'), coeurs: L('💖 Pluie de cœurs', '💖 Heart rain'),
+  eclairs: L('⚡ Éclairs', '⚡ Lightning'), arcenciel: L('🌈 Arc-en-ciel', '🌈 Rainbow'), etoiles: L('⭐ Étoiles filantes', '⭐ Shooting stars'),
 };
 const SKINS = {
-  couronne: '👑 Couronne', pirate: '🏴‍☠️ Chapeau pirate', casque_dj: '🎧 Casque DJ', toque: '👨‍🍳 Toque', haut_de_forme: '🎩 Haut-de-forme',
-  chapeau_paille: '👒 Chapeau de paille', bonnet_noel: '🎅 Bonnet de Noël', chapeau_sorciere: '🧙 Chapeau de sorcière', aureole: '😇 Auréole', casque_espace: '🚀 Casque spatial',
+  couronne: L('👑 Couronne', '👑 Crown'), pirate: L('🏴‍☠️ Chapeau pirate', '🏴‍☠️ Pirate hat'), casque_dj: L('🎧 Casque DJ', '🎧 DJ headphones'), toque: L('👨‍🍳 Toque', '👨‍🍳 Chef’s hat'),
+  haut_de_forme: L('🎩 Haut-de-forme', '🎩 Top hat'), chapeau_paille: L('👒 Chapeau de paille', '👒 Straw hat'), bonnet_noel: L('🎅 Bonnet de Noël', '🎅 Santa hat'),
+  chapeau_sorciere: L('🧙 Chapeau de sorcière', '🧙 Witch hat'), aureole: L('😇 Auréole', '😇 Halo'), casque_espace: L('🚀 Casque spatial', '🚀 Space helmet'),
 };
 
 const UPGRADES = {
-  camera:  { nom: 'Caméra', emoji: '📷', base: 30, grow: 1.55, max: 25,
-    tiers: [[0, 'Smartphone basique'], [2, 'Smartphone récent'], [5, 'Caméra HD'], [10, 'Caméra 4K'], [16, 'Caméra cinéma'], [22, 'Caméra holographique']],
-    eff: (l) => `Qualité +${Math.round(l * 20)} %` },
-  micro:   { nom: 'Voix & micro', emoji: '🎙️', base: 60, grow: 1.6, max: 12,
-    voices: ['Voix de base', 'Narrateur TikTok', 'Chat drôle', 'Mamie', 'Robot', 'Sarcastique', 'Cowboy', 'Théâtrale', 'Perroquet', 'Dramatique', 'Présentateur', 'Génie absurde', 'Voix d’or'],
-    eff: (l) => `Vues +${Math.round(l * 12)} %` },
-  lumiere: { nom: 'Éclairage', emoji: '💡', base: 100, grow: 1.6, max: 20,
-    tiers: [[0, 'Lampe de chevet'], [1, 'Ring light'], [4, 'Softbox'], [9, 'Projecteurs studio'], [15, 'Plateau de cinéma']],
-    eff: (l) => `Qualité +${Math.round(l * 10)} %, vues +${Math.round(l * 5)} %` },
-  montage: { nom: 'Logiciel de montage', emoji: '✂️', base: 80, grow: 1.65, max: 15,
-    tiers: [[0, 'Appli gratuite'], [2, 'Montage pro'], [6, 'Effets spéciaux'], [11, 'IA de montage']],
-    eff: (l) => `Tournage −${Math.round((1 - Math.pow(0.9, l)) * 100)} % de temps` },
+  camera:  { nom: L('Caméra', 'Camera'), emoji: '📷', base: 30, grow: 1.55, max: 25,
+    tiers: [[0, L('Smartphone basique', 'Basic smartphone')], [2, L('Smartphone récent', 'New smartphone')], [5, L('Caméra HD', 'HD camera')], [10, L('Caméra 4K', '4K camera')], [16, L('Caméra cinéma', 'Cinema camera')], [22, L('Caméra holographique', 'Holographic camera')]],
+    eff: (l) => L(`Qualité +${Math.round(l * 20)} %`, `Quality +${Math.round(l * 20)}%`) },
+  micro:   { nom: L('Voix & micro', 'Voices & mic'), emoji: '🎙️', base: 60, grow: 1.6, max: 12,
+    voices: L(['Voix de base', 'Narrateur TikTok', 'Chat drôle', 'Mamie', 'Robot', 'Sarcastique', 'Cowboy', 'Théâtrale', 'Perroquet', 'Dramatique', 'Présentateur', 'Génie absurde', 'Voix d’or'],
+      ['Basic voice', 'Viral narrator', 'Funny cat', 'Grandma', 'Robot', 'Sarcastic', 'Cowboy', 'Theatrical', 'Parrot', 'Dramatic', 'TV host', 'Absurd genius', 'Golden voice']),
+    eff: (l) => L(`Vues +${Math.round(l * 12)} %`, `Views +${Math.round(l * 12)}%`) },
+  lumiere: { nom: L('Éclairage', 'Lighting'), emoji: '💡', base: 100, grow: 1.6, max: 20,
+    tiers: [[0, L('Lampe de chevet', 'Bedside lamp')], [1, 'Ring light'], [4, 'Softbox'], [9, L('Projecteurs studio', 'Studio spotlights')], [15, L('Plateau de cinéma', 'Film set')]],
+    eff: (l) => L(`Qualité +${Math.round(l * 10)} %, vues +${Math.round(l * 5)} %`, `Quality +${Math.round(l * 10)}%, views +${Math.round(l * 5)}%`) },
+  montage: { nom: L('Logiciel de montage', 'Editing software'), emoji: '✂️', base: 80, grow: 1.65, max: 15,
+    tiers: [[0, L('Appli gratuite', 'Free app')], [2, L('Montage pro', 'Pro editor')], [6, L('Effets spéciaux', 'Special effects')], [11, L('IA de montage', 'AI editor')]],
+    eff: (l) => L(`Tournage −${Math.round((1 - Math.pow(0.9, l)) * 100)} % de temps`, `Filming time −${Math.round((1 - Math.pow(0.9, l)) * 100)}%`) },
 };
 
 const STUDIOS = [
-  { nom: 'Chambre d’ado', slots: 1, cost: 0 },
-  { nom: 'Coin studio', slots: 2, cost: 500 },
-  { nom: 'Studio pro', slots: 3, cost: 15000, note: 'Débloque les sponsors' },
-  { nom: 'Agence d’influenceurs', slots: 4, cost: 400000 },
-  { nom: 'Siège mondial', slots: 5, cost: 8e6, note: 'Débloque la Chaîne mondiale' },
+  { nom: L('Chambre d’ado', 'Teen bedroom'), slots: 1, cost: 0 },
+  { nom: L('Coin studio', 'Studio corner'), slots: 2, cost: 500 },
+  { nom: L('Studio pro', 'Pro studio'), slots: 3, cost: 15000, note: L('Débloque les sponsors', 'Unlocks sponsors') },
+  { nom: L('Agence d’influenceurs', 'Influencer agency'), slots: 4, cost: 400000 },
+  { nom: L('Siège mondial', 'World headquarters'), slots: 5, cost: 8e6, note: L('Débloque la Chaîne mondiale', 'Unlocks the Global Channel') },
 ];
 
 const PLATFORMS = [
-  { id: 'miaoutok',   nom: 'MiaouTok',        emoji: '🎵', reach: 1.0, subs: 0,      cost: 0 },
-  { id: 'chatube',    nom: 'ChaTube',         emoji: '▶️', reach: 0.7, subs: 200,    cost: 400 },
-  { id: 'instapatte', nom: 'InstaPatte',      emoji: '📸', reach: 0.8, subs: 2000,   cost: 4000 },
-  { id: 'twitchat',   nom: 'Twitchat Live',   emoji: '🎮', reach: 1.0, subs: 20000,  cost: 50000 },
-  { id: 'mondiale',   nom: 'Chaîne mondiale', emoji: '🌍', reach: 2.5, subs: 300000, cost: 2e6, studio: 4 },
+  { id: 'miaoutok',   nom: L('MiaouTok', 'MeowTok'),         emoji: '🎵', reach: 1.0, subs: 0,      cost: 0 },
+  { id: 'chatube',    nom: L('ChaTube', 'PurrTube'),         emoji: '▶️', reach: 0.7, subs: 200,    cost: 400 },
+  { id: 'instapatte', nom: L('InstaPatte', 'InstaPaw'),      emoji: '📸', reach: 0.8, subs: 2000,   cost: 4000 },
+  { id: 'twitchat',   nom: 'Twitchat Live',                  emoji: '🎮', reach: 1.0, subs: 20000,  cost: 50000 },
+  { id: 'mondiale',   nom: L('Chaîne mondiale', 'Global Channel'), emoji: '🌍', reach: 2.5, subs: 300000, cost: 2e6, studio: 4 },
 ];
 
-const RANKS = [[0, '🐣 Débutant'], [100, '📱 Créateur'], [1000, '⭐ Star montante'], [10000, '🔥 Influenceur'], [100000, '💎 Célébrité'], [1e6, '👑 Légende mondiale'], [1e7, '🌌 Chat le plus célèbre de l’univers']];
+const RANKS = [[0, L('🐣 Débutant', '🐣 Beginner')], [100, L('📱 Créateur', '📱 Creator')], [1000, L('⭐ Star montante', '⭐ Rising star')], [10000, L('🔥 Influenceur', '🔥 Influencer')], [100000, L('💎 Célébrité', '💎 Celebrity')], [1e6, L('👑 Légende mondiale', '👑 World legend')], [1e7, L('🌌 Chat le plus célèbre de l’univers', '🌌 Most famous cat in the universe')]];
 
 const CHESTS = {
-  bronze: { nom: 'Coffre Bronze', emoji: '🎁', coins: 2, cards: 1, w: { commun: 80, rare: 18, epique: 2 }, cosm: 0.1 },
-  argent: { nom: 'Coffre Argent', emoji: '🎁', coins: 5, cards: 2, w: { commun: 55, rare: 34, epique: 10, legendaire: 1 }, cosm: 0.35 },
-  or:     { nom: 'Coffre Or',     emoji: '🎁', coins: 12, cards: 3, w: { commun: 28, rare: 40, epique: 23, legendaire: 8, mythique: 1 }, cosm: 0.7 },
-  event:  { nom: 'Coffre Festif', emoji: '🎁', coins: 8, cards: 2, w: { commun: 35, rare: 40, epique: 20, legendaire: 5 }, cosm: 0.6, eventCat: 0.25 },
+  bronze: { nom: L('Coffre Bronze', 'Bronze Chest'), emoji: '🎁', coins: 2, cards: 1, w: { commun: 80, rare: 18, epique: 2 }, cosm: 0.1 },
+  argent: { nom: L('Coffre Argent', 'Silver Chest'), emoji: '🎁', coins: 5, cards: 2, w: { commun: 55, rare: 34, epique: 10, legendaire: 1 }, cosm: 0.35 },
+  or:     { nom: L('Coffre Or', 'Gold Chest'),       emoji: '🎁', coins: 12, cards: 3, w: { commun: 28, rare: 40, epique: 23, legendaire: 8, mythique: 1 }, cosm: 0.7 },
+  event:  { nom: L('Coffre Festif', 'Festive Chest'), emoji: '🎁', coins: 8, cards: 2, w: { commun: 35, rare: 40, epique: 20, legendaire: 5 }, cosm: 0.6, eventCat: 0.25 },
 };
 
-const BRANDS = [
-  ['🥫', 'Croquettes Royal-Miaou'], ['🧴', 'Litière Fraîcheur+'], ['🪵', 'Griffoir Deluxe'], ['🍗', 'Pâtée Gourmet'],
-  ['🪶', 'Plumes & Co'], ['🛏️', 'Panier Nuage'], ['🧶', 'Pelotes Folles'], ['🐟', 'Thon Premium'],
-];
+const BRANDS = L(
+  [['🥫', 'Croquettes Royal-Miaou'], ['🧴', 'Litière Fraîcheur+'], ['🪵', 'Griffoir Deluxe'], ['🍗', 'Pâtée Gourmet'], ['🪶', 'Plumes & Co'], ['🛏️', 'Panier Nuage'], ['🧶', 'Pelotes Folles'], ['🐟', 'Thon Premium']],
+  [['🥫', 'Royal Meow Kibble'], ['🧴', 'FreshPaws Litter'], ['🪵', 'Deluxe Scratcher'], ['🍗', 'Gourmet Feast'], ['🪶', 'Feathers & Co'], ['🛏️', 'Cloud Basket'], ['🧶', 'Crazy Yarn'], ['🐟', 'Premium Tuna']]);
 
 const HYPE = [1, 1.3, 1.7];
 const EMO_CYCLE = ['malicieux', 'choque', 'rire', 'fier', 'gourmand', 'panique', 'amour', 'suspicieux', 'colere'];
 const MAX_OFFLINE = 2 * 3600;
 
-const BASE_THEMES = CONCEPTS.map(c => ({ id: c.id, titre: c.titre, emoji: c.emoji, decor: c.scenes.find(x => x !== 'salon') || c.scenes[0], hooks: c.hooks }));
+// Tendances : les concepts du générateur (FR) avec leur version anglaise
+const EN_THEMES = {
+  president: ['My cat becomes president', ['POV: your cat just got *elected president*.', 'My cat won the election. With *100%* of the kibble vote.']],
+  restaurant: ['My cat opens a restaurant', ['My cat opened a restaurant. The customers *never* came back.']],
+  patron: ['My cat replaces my boss', ['My cat replaced my boss. I *miss* the old one.']],
+  internet: ['My cat discovers the Internet', ['My cat discovered the Internet. We have *lost control*.']],
+  travailler: ['My cat tries to work', ['My cat tried to work. It lasted *three seconds*.']],
+  vacances: ['My cat goes on vacation', ['My cat is going on vacation. *Without me.*']],
+  influenceur: ['My cat becomes an influencer', ['My cat became an influencer. He *blocked* me.']],
+  loto: ['My cat wins the lottery', ['My cat won the *lottery*. He doesn’t recognize me anymore.']],
+  entretien: ['My cat goes to a job interview', ['My cat has a *job interview*. The recruiter is crying.']],
+  braquage: ['My cat plans a heist', ['My cat planned the *heist of the century*. The target: the fridge.']],
+  crypto: ['My cat launches a cryptocurrency', ['My cat launched his own *crypto*: MeowCoin.']],
+  tribunal: ['My cat goes to court', ['My cat is *on trial*. Accused of knocking over 400 glasses.']],
+  chiot: ['My cat meets the new puppy', ['New puppy. My cat called *his lawyer*.']],
+  sport: ['My cat starts working out', ['My cat started *working out*. He lasted four seconds.']],
+  service_client: ['My cat calls customer service', ['My cat called *customer service*. Nobody came out unharmed.']],
+  rendez_vous: ['My cat goes on a first date', ['My cat has a *first date*. It’s a disaster.']],
+};
+const BASE_THEMES = CONCEPTS.map(c => ({
+  id: c.id, emoji: c.emoji, decor: c.scenes.find(x => x !== 'salon') || c.scenes[0],
+  titre: P.lang === 'en' && EN_THEMES[c.id] ? EN_THEMES[c.id][0] : c.titre,
+  hooks: P.lang === 'en' ? (EN_THEMES[c.id] ? EN_THEMES[c.id][1] : [c.titre]) : c.hooks,
+})).filter(t => P.lang === 'fr' || EN_THEMES[t.id]);
 
 /* =====================================================================
    ÉTAT & SAUVEGARDE
@@ -168,8 +198,9 @@ function freshState() {
   };
 }
 let S;
-try { S = Object.assign(freshState(), JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || {}); } catch (e) { S = freshState(); }
-function save() { if (noSave) return; S.lastSeen = now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
+try { S = Object.assign(freshState(), JSON.parse(load(SAVE_KEY) || 'null') || {}); } catch (e) { S = freshState(); }
+const langChanged = S.lang && S.lang !== P.lang; S.lang = P.lang;
+function save() { if (noSave) return; S.lastSeen = now(); store(SAVE_KEY, JSON.stringify(S)); }
 
 /* =====================================================================
    CALCULS
@@ -179,9 +210,11 @@ const fmt = (n) => {
   if (n < 1000) return String(n);
   const u = ['k', 'M', 'Md', 'T', 'Qa', 'Qi']; let i = -1;
   let x = n; while (x >= 1000 && i < u.length - 1) { x /= 1000; i++; }
-  return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)).replace(/\.0+$/, '').replace('.', ',') + ' ' + u[i];
+  let str = x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2);
+  if (str.includes('.')) str = str.replace(/0+$/, '').replace(/\.$/, '');
+  return P.lang === 'fr' ? str.replace('.', ',') + ' ' + u[i] : str + ['K', 'M', 'B', 'T', 'Qa', 'Qi'][i];
 };
-const fmtTime = (s) => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, '0')}` : `${s} s`; };
+const fmtTime = (s) => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); return m ? `${m}${L(' min ', 'm ')}${String(s % 60).padStart(2, '0')}${L('', 's')}` : `${s}${L(' s', 's')}`; };
 
 function currentEvent() {
   const q = new URLSearchParams(location.search).get('event');
@@ -239,36 +272,15 @@ function sfx(name) { if (!S.sound) return; try { audio.sfx(name); } catch (e) { 
 /* =====================================================================
    PUBLICITÉS RÉCOMPENSÉES (Playgama / CrazyGames si présents, sinon démo)
    ===================================================================== */
-const Ads = {
-  busy: false,
-  async rewarded() {
-    if (this.busy) return false;
-    this.busy = true;
-    try {
-      const bridge = window.bridge;
-      if (bridge && bridge.advertisement && bridge.advertisement.showRewarded) {
-        return await new Promise((res) => {
-          let ok = false;
-          const h = (st) => { if (st === 'rewarded') ok = true; if (st === 'closed' || st === 'failed') { bridge.advertisement.off?.(bridge.EVENT_NAME.REWARDED_STATE_CHANGED, h); res(ok); } };
-          bridge.advertisement.on(bridge.EVENT_NAME.REWARDED_STATE_CHANGED, h);
-          bridge.advertisement.showRewarded();
-        });
-      }
-      const cg = window.CrazyGames && window.CrazyGames.SDK;
-      if (cg && cg.ad) {
-        return await new Promise((res) => cg.ad.requestAd('rewarded', { adFinished: () => res(true), adError: () => res(false) }));
-      }
-      return await this.demo();
-    } finally { this.busy = false; }
-  },
-  demo() {
-    return new Promise((res) => {
-      let n = 3;
-      openModal(`<div class="adscreen"><h2>📺 Publicité</h2><p>Emplacement de pub récompensée (démo)</p><div class="cd" id="adcd">${n}</div></div>`, false);
-      const iv = setInterval(() => { n--; const el = $('#adcd'); if (el) el.textContent = n; if (n <= 0) { clearInterval(iv); closeModal(); res(true); } }, 1000);
-    });
-  },
-};
+function demoAd() {
+  return new Promise((res) => {
+    let n = 3;
+    openModal(`<div class="adscreen"><h2>📺 ${L('Publicité', 'Advertisement')}</h2><p>${L('Emplacement de pub récompensée (démo)', 'Rewarded ad placeholder (demo)')}</p><div class="cd" id="adcd">${n}</div></div>`, false);
+    const iv = setInterval(() => { n--; const el = $('#adcd'); if (el) el.textContent = n; if (n <= 0) { clearInterval(iv); closeModal(); res(true); } }, 1000);
+  });
+}
+const Ads = { rewarded: () => rewarded(demoAd) };
+P.onMute = (on) => { try { audio.ensure(); audio.master.gain.value = on ? 0 : 0.9; } catch (e) { /* ignore */ } };
 
 /* =====================================================================
    TENDANCES, TOURNAGE, PUBLICATION
@@ -320,11 +332,13 @@ function publish() {
   S.ready = null; S.videosMade++;
   publishedFx = { t: 0, viral, views };
   sfx(viral ? 'fanfare' : 'miaou');
-  toast(viral ? `🔥 VIRAL ! « ${r.theme.titre} » explose !` : `🚀 Vidéo publiée sur ${S.platforms.length} plateforme${S.platforms.length > 1 ? 's' : ''} !`, viral ? 'gold' : 'good');
+  toast(viral ? L(`🔥 VIRAL ! « ${r.theme.titre} » explose !`, `🔥 VIRAL! "${r.theme.titre}" is blowing up!`) : L(`🚀 Vidéo publiée sur ${S.platforms.length} plateforme${S.platforms.length > 1 ? 's' : ''} !`, `🚀 Video posted on ${S.platforms.length} platform${S.platforms.length > 1 ? 's' : ''}!`), viral ? 'gold' : 'good');
+  if (viral) happytime();
   if (viral) S.stats.viral++;
   progress('publish', 1); progress('stars', r.stars); if (viral) progress('viral', 1);
   if (S.sponsor && r.stars >= S.sponsor.minStars) { S.sponsor.prog++; if (S.sponsor.prog >= S.sponsor.n) completeSponsor(); }
-  if (S.videosMade % 5 === 0) { addChest(S.videosMade % 15 === 0 ? 'argent' : 'bronze'); toast('🎁 Bonus : un coffre pour tes 5 vidéos !', 'gold'); }
+  if (S.videosMade % 5 === 0) { addChest(S.videosMade % 15 === 0 ? 'argent' : 'bronze'); toast(L('🎁 Bonus : un coffre pour tes 5 vidéos !', '🎁 Bonus: a chest for your 5 videos!'), 'gold'); }
+  if (S.videosMade % 4 === 0) setTimeout(midgame, 1500);
   if (S.tuto === 2) S.tuto = 3;
   rollTrends();
   dirtyActions(); dirtyTab();
@@ -402,15 +416,16 @@ function newMission() {
   return { type, target, prog: 0, reward };
 }
 const MISSION_TXT = {
-  publish: (m) => `Publier ${m.target} vidéos`, views: (m) => `Gagner ${fmt(m.target)} vues`, stars: (m) => `Publier une vidéo ${m.target}★ ou plus`,
-  minigame: (m) => `Jouer ${m.target} mini-jeux`, chest: (m) => `Ouvrir ${m.target} coffres`, upgrade: (m) => `Acheter ${m.target} améliorations`, viral: () => 'Faire une vidéo virale 🔥',
+  publish: (m) => L(`Publier ${m.target} vidéos`, `Post ${m.target} videos`), views: (m) => L(`Gagner ${fmt(m.target)} vues`, `Get ${fmt(m.target)} views`),
+  stars: (m) => L(`Publier une vidéo ${m.target}★ ou plus`, `Post a ${m.target}★+ video`), minigame: (m) => L(`Jouer ${m.target} mini-jeux`, `Play ${m.target} mini-games`),
+  chest: (m) => L(`Ouvrir ${m.target} coffres`, `Open ${m.target} chests`), upgrade: (m) => L(`Acheter ${m.target} améliorations`, `Buy ${m.target} upgrades`), viral: () => L('Faire une vidéo virale 🔥', 'Make a viral video 🔥'),
 };
 function progress(type, n) {
   let changed = false;
   for (const m of S.missions) {
     if (m.type !== type || m.prog >= m.target) continue;
     m.prog = type === 'stars' ? Math.max(m.prog, n >= m.target ? m.target : 0) : Math.min(m.target, m.prog + n);
-    if (m.prog >= m.target) { changed = true; toast(`🎯 Mission accomplie : ${MISSION_TXT[m.type](m)}`, 'gold'); sfx('ding'); }
+    if (m.prog >= m.target) { changed = true; toast(L(`🎯 Mission accomplie : ${MISSION_TXT[m.type](m)}`, `🎯 Mission complete: ${MISSION_TXT[m.type](m)}`), 'gold'); sfx('ding'); }
   }
   if (changed) { updateBadges(); dirtyTab(); }
 }
@@ -440,12 +455,12 @@ function acceptOffer(i) {
   const o = S.offers[i]; if (!o || S.sponsor) return;
   S.sponsor = { ...o, prog: 0, until: now() + o.time * 1000 };
   S.offers.splice(i, 1);
-  toast(`🤝 Contrat signé avec ${o.brand} ! +30 % de pièces pendant le contrat`, 'good'); sfx('cash');
+  toast(L(`🤝 Contrat signé avec ${o.brand} ! +30 % de pièces pendant le contrat`, `🤝 Deal signed with ${o.brand}! +30% coins during the contract`), 'good'); sfx('cash');
   dirtyTab();
 }
 function completeSponsor() {
   const s = S.sponsor; S.coins += s.reward; S.sponsor = null;
-  toast(`🏆 Contrat ${s.brand} rempli : +${fmt(s.reward)} 🪙`, 'gold'); sfx('fanfare');
+  toast(L(`🏆 Contrat ${s.brand} rempli : +${fmt(s.reward)} 🪙`, `🏆 ${s.brand} contract complete: +${fmt(s.reward)} 🪙`), 'gold'); sfx('fanfare');
   dirtyTab();
 }
 
@@ -482,14 +497,14 @@ function credit(views, cpv, spv) {
 function timers() {
   const t = now();
   if (t >= S.nextChestAt) {
-    if (S.chests.length < 8) { const ty = rollChestType(); addChest(ty); toast(`🎁 Nouveau ${CHESTS[ty].nom} disponible !`, 'gold'); sfx('pop'); }
+    if (S.chests.length < 8) { const ty = rollChestType(); addChest(ty); toast(L(`🎁 Nouveau ${CHESTS[ty].nom} disponible !`, `🎁 New ${CHESTS[ty].nom} available!`), 'gold'); sfx('pop'); }
     S.nextChestAt = t + rand(180000, 300000);
     dirtyTab();
   }
   if (!S.prod && !S.ready && t >= S.trendsAt) { rollTrends(); dirtyActions(); }
   if (S.studio >= 2 && !S.sponsor && t >= S.offersAt) { rollOffers(); dirtyTab(); }
-  if (S.sponsor && t >= S.sponsor.until) { toast(`⌛ Contrat ${S.sponsor.brand} expiré…`, 'bad'); S.sponsor = null; dirtyTab(); }
-  if (S.guest && S.guest.until <= t) { toast(`👋 ${CAT[S.guest.id].nom} a quitté le studio.`); S.guest = null; dirtyTab(); }
+  if (S.sponsor && t >= S.sponsor.until) { toast(L(`⌛ Contrat ${S.sponsor.brand} expiré…`, `⌛ ${S.sponsor.brand} contract expired…`), 'bad'); S.sponsor = null; dirtyTab(); }
+  if (S.guest && S.guest.until <= t) { toast(L(`👋 ${CAT[S.guest.id].nom} a quitté le studio.`, `👋 ${CAT[S.guest.id].nom} left the studio.`)); S.guest = null; dirtyTab(); }
 }
 
 function applyOffline(sec) {
@@ -499,12 +514,12 @@ function applyOffline(sec) {
   step(sec, 0.5);
   const gain = { c: S.coins - before.c, v: S.views - before.v, s: S.subs - before.s };
   if (gain.c >= 1) {
-    openModal(`<h2>😺 Bon retour !</h2><p>Pendant ton absence (${fmtTime(sec)}), tes chats ont continué de faire le buzz :</p>
-      <div class="reveal"><div class="reward"><div class="e">🪙</div><b>+${fmt(gain.c)}</b><small>pièces</small></div>
-      <div class="reward"><div class="e">👁️</div><b>+${fmt(gain.v)}</b><small>vues</small></div>
-      <div class="reward"><div class="e">👥</div><b>+${fmt(gain.s)}</b><small>abonnés</small></div></div>
-      <div class="row"><button class="btn" data-close>Récupérer</button><button class="btn ad" id="offx2">Doubler les pièces</button></div>`);
-    $('#offx2').onclick = async () => { if (await Ads.rewarded()) { S.coins += gain.c; toast(`+${fmt(gain.c)} 🪙 (x2)`, 'gold'); sfx('cash'); } closeModal(); };
+    openModal(`<h2>${L('😺 Bon retour !', '😺 Welcome back!')}</h2><p>${L(`Pendant ton absence (${fmtTime(sec)}), tes chats ont continué de faire le buzz :`, `While you were away (${fmtTime(sec)}), your cats kept going viral:`)}</p>
+      <div class="reveal"><div class="reward"><div class="e">🪙</div><b>+${fmt(gain.c)}</b><small>${BONUS_TXT.coins}</small></div>
+      <div class="reward"><div class="e">👁️</div><b>+${fmt(gain.v)}</b><small>${BONUS_TXT.views}</small></div>
+      <div class="reward"><div class="e">👥</div><b>+${fmt(gain.s)}</b><small>${L('abonnés', 'subscribers')}</small></div></div>
+      <div class="row"><button class="btn" data-close>${L('Récupérer', 'Collect')}</button>${adsOn() ? `<button class="btn ad" id="offx2">${L('Doubler les pièces', 'Double the coins')}</button>` : ''}</div>`);
+    if ($('#offx2')) $('#offx2').onclick = async () => { if (await Ads.rewarded()) { S.coins += gain.c; toast(`+${fmt(gain.c)} 🪙 (x2)`, 'gold'); sfx('cash'); } closeModal(); };
   }
 }
 
@@ -638,16 +653,16 @@ function render(t) {
     if (Math.sin(t * 5) > 0) { c.fillStyle = '#FF2D2D'; c.beginPath(); c.arc(110, 120, 22, 0, TAU); c.fill(); }
     label(c, 'REC', 150, 122, 52, '#FFFFFF', 'left');
     label(c, `${pr.theme.emoji}`, 960, 120, 70);
-    drawBubble(c, (pr.theme.hook || pr.theme.titre).replace(/\{nom\}/g, sc.nom).replace(/\{sujet\}/g, 'fait une bêtise'), 220);
+    drawBubble(c, (pr.theme.hook || pr.theme.titre).replace(/\{nom\}/g, sc.nom).replace(/\{sujet\}/g, L('fait une bêtise', 'messes up')), 220);
     const k = pr.p / pr.dur;
     c.fillStyle = 'rgba(0,0,0,0.5)'; c.beginPath(); c.roundRect(80, 1800, 920, 40, 20); c.fill();
     c.fillStyle = '#FF3DA0'; c.beginPath(); c.roundRect(80, 1800, Math.max(40, 920 * k), 40, 20); c.fill();
   } else if (rd) {
-    label(c, 'VIDÉO PRÊTE !', 540, 260, 110, '#FFD23F');
+    label(c, L('VIDÉO PRÊTE !', 'VIDEO READY!'), 540, 260, 110, '#FFD23F');
     label(c, '★'.repeat(rd.stars) + '☆'.repeat(5 - rd.stars), 540, 400, 110, '#FFD23F');
   } else if (!publishedFx || publishedFx.t > 3.5) {
     const tr = S.trends[S.sel];
-    label(c, tr ? `${tr.emoji} ${S.videosMade ? 'Prochaine vidéo' : 'Ta 1re vidéo'}` : '', 540, 200, 72, '#FFFFFF');
+    label(c, tr ? `${tr.emoji} ${S.videosMade ? L('Prochaine vidéo', 'Next video') : L('Ta 1re vidéo', 'Your 1st video')}` : '', 540, 200, 72, '#FFFFFF');
     label(c, STUDIOS[S.studio].nom.toUpperCase(), 540, 290, 46, '#FFD23F');
   }
   if (publishedFx) {
@@ -656,7 +671,7 @@ function render(t) {
     if (p < 0.1) spawn('up', publishedFx.viral ? 40 : 14);
     if (p < 3) {
       const sz = 130 + Math.sin(p * 10) * 8;
-      label(c, publishedFx.viral ? '🔥 VIRAL ! 🔥' : 'PUBLIÉE !', 540, 330, sz, publishedFx.viral ? '#FF3DA0' : '#3CE87A');
+      label(c, publishedFx.viral ? L('🔥 VIRAL ! 🔥', '🔥 VIRAL! 🔥') : L('PUBLIÉE !', 'POSTED!'), 540, 330, sz, publishedFx.viral ? '#FF3DA0' : '#3CE87A');
       label(c, `+${fmt(publishedFx.views * Math.min(1, p / 2))} 👁`, 540, 490, 90, '#FFFFFF');
     }
     if (p > 4) publishedFx = null;
@@ -688,7 +703,7 @@ const dirtyActions = () => { actDirty = true; };
 function toast(msg, cls = '') {
   const el = document.createElement('div'); el.className = 'toast ' + cls; el.textContent = msg;
   $('#toasts').appendChild(el); setTimeout(() => el.remove(), 3200);
-  const all = $('#toasts').children; if (all.length > 4) all[0].remove();
+  const all = $('#toasts').children; if (all.length > 3) all[0].remove();
 }
 function openModal(html, closable = true) {
   $('#modalBox').innerHTML = html; $('#modal').hidden = false; $('#modal').dataset.closable = closable ? '1' : '';
@@ -699,17 +714,21 @@ $('#modal').addEventListener('click', (e) => {
 });
 
 function catThumb(canvas, id, emo, t = 0.4) {
-  const d = CAT[id]; const r = canvas.getBoundingClientRect();
+  const d = CAT[id];
   const w = canvas.width = 220, h = canvas.height = 242;
   const c = canvas.getContext('2d'); c.clearRect(0, 0, w, h);
   drawCat(c, { x: w / 2, y: h - 8, s: 0.29, fur: d.fur, emo: emo || d.emo, acc: d.acc, t, local: 1 });
 }
 const starsHtml = (n) => `<span>${'★'.repeat(n)}</span><span class="off">${'★'.repeat(5 - n)}</span>`;
-const bonusTxt = (b) => Object.entries(b).map(([k, v]) => `+${Math.round(v * 100)} % ${BONUS_TXT[k]}`).join(' · ');
+const pct = (v) => `+${Math.round(v * 100)}${PCT}`;
+const bonusTxt = (b) => Object.entries(b).map(([k, v]) => `${pct(v)} ${BONUS_TXT[k]}`).join(' · ');
+const adBtn = (html) => (adsOn() ? html : '');
 
 function renderHint() {
   const h = $('#hint');
-  const msg = S.tuto === 0 ? '👇 Choisis une tendance puis lance le tournage !' : S.tuto === 1 ? '🎮 Joue aux mini-jeux pour une meilleure vidéo (et finir plus vite) !' : S.tuto === 2 ? '🚀 Publie ta vidéo pour gagner des vues !' : null;
+  const msg = S.tuto === 0 ? L('👇 Choisis une tendance puis lance le tournage !', '👇 Pick a trend, then start filming!')
+    : S.tuto === 1 ? L('🎮 Joue aux mini-jeux pour une meilleure vidéo (et finir plus vite) !', '🎮 Play the mini-games for a better video (and finish faster)!')
+    : S.tuto === 2 ? L('🚀 Publie ta vidéo pour gagner des vues !', '🚀 Post your video to get views!') : null;
   h.hidden = !msg; if (msg) h.textContent = msg;
 }
 
@@ -718,36 +737,33 @@ function renderActions() {
   const el = $('#actions');
   if (S.prod) {
     const g = S.prod.games;
+    const mgb = (k, em, name) => `<button class="btn ${g[k] != null ? 'done' : ''}" data-act="mg" data-k="${k}" ${g[k] != null ? 'disabled' : ''}><b>${em}</b>${name}${g[k] != null ? ` ✓ ${Math.round(g[k] * 100)}%` : ''}</button>`;
     el.innerHTML = `<div class="prod">
-      <div class="sectitle"><span>🎬 Tournage : ${S.prod.theme.titre}</span></div>
+      <div class="sectitle"><span>🎬 ${L('Tournage', 'Filming')} : ${S.prod.theme.titre}</span></div>
       <div class="bar"><i data-live="prodbar"></i></div>
-      <div class="sectitle"><span>Au lieu d’attendre…</span><span data-live="prodtime"></span></div>
-      <div class="mg">
-        <button class="btn ${g.shot != null ? 'done' : ''}" data-act="mg" data-k="shot" ${g.shot != null ? 'disabled' : ''}><b>📸</b>Prise de vue${g.shot != null ? ` ✓ ${Math.round(g.shot * 100)}%` : ''}</button>
-        <button class="btn ${g.edit != null ? 'done' : ''}" data-act="mg" data-k="edit" ${g.edit != null ? 'disabled' : ''}><b>🎬</b>Montage${g.edit != null ? ` ✓ ${Math.round(g.edit * 100)}%` : ''}</button>
-        <button class="btn ${g.trend != null ? 'done' : ''}" data-act="mg" data-k="trend" ${g.trend != null ? 'disabled' : ''}><b>🔥</b>Tendance${g.trend != null ? ` ✓ ${Math.round(g.trend * 100)}%` : ''}</button>
-      </div>
-      <div class="sectitle"><span>Qualité prévue</span><span class="stars" style="font-size:16px" data-live="prodstars"></span></div>
-      <button class="btn ad full" data-act="ad-speed">Terminer le montage maintenant</button>
+      <div class="sectitle"><span>${L('Au lieu d’attendre…', 'Instead of waiting…')}</span><span data-live="prodtime"></span></div>
+      <div class="mg">${mgb('shot', '📸', L('Prise de vue', 'Photo shoot'))}${mgb('edit', '🎬', L('Montage', 'Editing'))}${mgb('trend', '🔥', L('Tendance', 'Trending'))}</div>
+      <div class="sectitle"><span>${L('Qualité prévue', 'Expected quality')}</span><span class="stars" style="font-size:16px" data-live="prodstars"></span></div>
+      ${adBtn(`<button class="btn ad full" data-act="ad-speed">${L('Terminer le montage maintenant', 'Finish editing now')}</button>`)}
     </div>`;
   } else if (S.ready) {
     const r = S.ready;
     el.innerHTML = `<div class="prod">
       <div class="sectitle"><span>✅ ${r.theme.titre}</span></div>
       <div class="stars">${starsHtml(r.stars)}</div>
-      <small style="color:var(--mute);text-align:center">${r.decorMatch ? '🎯 Décor parfait : +50 % de vues · ' : ''}${HYPE[r.theme.hype || 0] > 1 ? `🔥 Tendance x${HYPE[r.theme.hype]} · ` : ''}${S.platforms.length} plateforme(s)</small>
-      <button class="btn go big full" data-act="publish">🚀 PUBLIER</button>
+      <small style="color:var(--mute);text-align:center">${r.decorMatch ? L('🎯 Décor parfait : +50 % de vues · ', '🎯 Perfect set: +50% views · ') : ''}${HYPE[r.theme.hype || 0] > 1 ? `🔥 ${L('Tendance', 'Trend')} x${HYPE[r.theme.hype]} · ` : ''}${S.platforms.length} ${L('plateforme(s)', 'platform(s)')}</small>
+      <button class="btn go big full" data-act="publish">🚀 ${L('PUBLIER', 'POST IT')}</button>
     </div>`;
   } else {
-    el.innerHTML = `<div class="sectitle"><span>🔥 Tendances du moment</span><span data-live="trendtime"></span></div>
+    el.innerHTML = `<div class="sectitle"><span>🔥 ${L('Tendances du moment', 'Trending now')}</span><span data-live="trendtime"></span></div>
       <div class="trends">${S.trends.map((t, i) => {
         const ok = S.decors.includes(t.decor);
         return `<button class="trend ${i === S.sel ? 'sel' : ''} ${t.event ? 'event' : ''}" data-act="sel" data-i="${i}">
           <span class="em">${t.emoji}</span>
-          <span><b>${t.titre}</b><small>${DECOR[t.decor]?.label || t.decor} ${ok ? '✅ +50 %' : '🔒'}${t.event ? ` · ${EVENTS[EVENT].emoji} événement` : ''}</small></span>
+          <span><b>${t.titre}</b><small>${DECOR[t.decor]?.label || t.decor} ${ok ? `✅ +50${PCT}` : '🔒'}${t.event ? ` · ${EVENTS[EVENT].emoji} ${L('événement', 'event')}` : ''}</small></span>
           <span class="hype">${'🔥'.repeat((t.hype || 0) + 1)}</span></button>`;
       }).join('')}</div>
-      <button class="btn primary big full" data-act="shoot">🎬 TOURNER (${Math.ceil(prodDuration())} s)</button>`;
+      <button class="btn primary big full" data-act="shoot">🎬 ${L('TOURNER', 'FILM IT')} (${fmtTime(Math.ceil(prodDuration()))})</button>`;
   }
 }
 
@@ -761,110 +777,111 @@ function renderTab() {
   tabDirty = false;
   const el = $('#tabBody');
   const b = bonuses();
+  const coinBtn = (act, k, cost, extra = '') => `<button class="btn gold small" data-act="${act}" ${k != null ? `data-k="${k}"` : ''} data-cost="${cost}" ${extra}>🪙 ${fmt(cost)}</button>`;
   let html = '';
   if (tab === 'studio') {
-    html += `<h2>🎬 Ton studio</h2><p class="lead">${STUDIOS[S.studio].nom} · Qualité de base <span class="stars" style="font-size:14px">${starsHtml(starsOf(baseQuality(b)))}</span> · Tournage ${Math.ceil(prodDuration(b))} s</p>`;
-    html += `<h3>Équipement</h3><div class="cards">`;
+    html += `<h2>🎬 ${L('Ton studio', 'Your studio')}</h2><p class="lead">${STUDIOS[S.studio].nom} · ${L('Qualité de base', 'Base quality')} <span class="stars" style="font-size:14px">${starsHtml(starsOf(baseQuality(b)))}</span> · ${L('Tournage', 'Filming')} ${fmtTime(Math.ceil(prodDuration(b)))}</p>`;
+    html += `<h3>${L('Équipement', 'Equipment')}</h3><div class="cards">`;
     for (const k in UPGRADES) {
       const u = UPGRADES[k]; const l = S.up[k]; const max = l >= u.max; const cost = upCost(k);
-      html += `<div class="card"><div class="ic">${u.emoji}</div><div><b>${u.nom} <span class="lvl">niv. ${l}</span></b><small>${tierName(k)} · ${u.eff(l)}</small>
+      html += `<div class="card"><div class="ic">${u.emoji}</div><div><b>${u.nom} <span class="lvl">${L('niv.', 'lvl')} ${l}</span></b><small>${tierName(k)} · ${u.eff(l)}</small>
         <div class="pips">${Array.from({ length: Math.min(u.max, 12) }, (_, i) => `<i class="${i < l * 12 / u.max ? 'on' : ''}"></i>`).join('')}</div></div>
-        ${max ? '<span class="lvl">MAX</span>' : `<button class="btn gold small" data-act="up" data-k="${k}" data-cost="${cost}">🪙 ${fmt(cost)}</button>`}</div>`;
+        ${max ? '<span class="lvl">MAX</span>' : coinBtn('up', k, cost)}</div>`;
     }
-    html += `</div><h3>Locaux</h3><div class="cards">`;
+    html += `</div><h3>${L('Locaux', 'Building')}</h3><div class="cards">`;
     const ns = STUDIOS[S.studio + 1];
-    html += `<div class="card"><div class="ic">🏢</div><div><b>${STUDIOS[S.studio].nom}</b><small>${slots()} chat(s) dans l’équipe${ns ? ` → ${ns.nom} : ${ns.slots} chats${ns.note ? ' · ' + ns.note : ''}` : ' · Niveau maximum'}</small></div>
-      ${ns ? `<button class="btn gold small" data-act="studio" data-cost="${ns.cost}">🪙 ${fmt(ns.cost)}</button>` : '<span class="lvl">MAX</span>'}</div></div>`;
-    html += `<h3>Plateformes</h3><div class="cards">`;
+    html += `<div class="card"><div class="ic">🏢</div><div><b>${STUDIOS[S.studio].nom}</b><small>${L(`${slots()} chat(s) dans l’équipe`, `${slots()} cat(s) in the team`)}${ns ? ` → ${ns.nom} : ${ns.slots} ${L('chats', 'cats')}${ns.note ? ' · ' + ns.note : ''}` : L(' · Niveau maximum', ' · Max level')}</small></div>
+      ${ns ? coinBtn('studio', null, ns.cost) : '<span class="lvl">MAX</span>'}</div></div>`;
+    html += `<h3>${L('Plateformes', 'Platforms')}</h3><div class="cards">`;
     for (const p of PLATFORMS) {
-      const own = S.platforms.includes(p.id); const lockSubs = S.subs < p.subs; const lockStudio = p.studio && S.studio < p.studio;
-      html += `<div class="card ${!own && (lockSubs || lockStudio) ? 'locked' : ''}"><div class="ic">${p.emoji}</div><div><b>${p.nom}</b><small>Audience +${Math.round(p.reach * 100)} %${!own ? ` · requiert ${fmt(p.subs)} abonnés${p.studio ? ' + ' + STUDIOS[p.studio].nom : ''}` : ''}</small></div>
-        ${own ? '<span class="lvl">✅ ACTIF</span>' : `<button class="btn gold small" data-act="platform" data-k="${p.id}" data-cost="${p.cost}" data-needsubs="${p.subs}" data-needstudio="${p.studio || 0}">🪙 ${fmt(p.cost)}</button>`}</div>`;
+      const own = S.platforms.includes(p.id);
+      html += `<div class="card"><div class="ic">${p.emoji}</div><div><b>${p.nom}</b><small>${L('Audience', 'Reach')} ${pct(p.reach)}${!own ? ` · ${L('requiert', 'needs')} ${fmt(p.subs)} ${L('abonnés', 'subscribers')}${p.studio ? ' + ' + STUDIOS[p.studio].nom : ''}` : ''}</small></div>
+        ${own ? `<span class="lvl">✅ ${L('ACTIF', 'ACTIVE')}</span>` : coinBtn('platform', p.id, p.cost, `data-needsubs="${p.subs}" data-needstudio="${p.studio || 0}"`)}</div>`;
     }
-    html += `</div><h3>Décors (+4 % de vues chacun, +50 % si la tendance correspond)</h3><div class="cards">`;
+    html += `</div><h3>${L('Décors (+4 % de vues chacun, +50 % si la tendance correspond)', 'Sets (+4% views each, +50% when the trend matches)')}</h3><div class="cards">`;
     for (const d of DECORS) {
       const own = S.decors.includes(d.id);
-      html += `<div class="card"><div class="ic">${d.label.split(' ')[0]}</div><div><b>${d.label.split(' ').slice(1).join(' ')}</b><small>${own ? 'Débloqué' : 'Nouveau décor de tournage'}</small></div>
-        ${own ? '<span class="lvl">✅</span>' : `<button class="btn gold small" data-act="decor" data-k="${d.id}" data-cost="${d.cost}">🪙 ${fmt(d.cost)}</button>`}</div>`;
+      html += `<div class="card"><div class="ic">${d.label.split(' ')[0]}</div><div><b>${d.label.split(' ').slice(1).join(' ')}</b><small>${own ? L('Débloqué', 'Unlocked') : L('Nouveau décor de tournage', 'New filming set')}</small></div>
+        ${own ? '<span class="lvl">✅</span>' : coinBtn('decor', d.id, d.cost)}</div>`;
     }
     html += `</div>`;
     if (S.effects.length || S.skins.length) {
-      html += `<h3>Effets spéciaux & tenues (trouvés dans les coffres)</h3><div class="cards">`;
-      if (S.effects.length) html += `<div class="card"><div class="ic">✨</div><div><b>Effet affiché</b><small>${S.effects.length} effet(s) possédé(s) · +3 % de vues et de chances de viralité chacun</small><div class="row" style="flex-wrap:wrap;margin-top:6px">${S.effects.map(e => `<button class="btn small ${S.effect === e ? 'primary' : ''}" data-act="effect" data-k="${e}">${EFFECTS[e]}</button>`).join('')}</div></div><span></span></div>`;
-      if (S.skins.length) html += `<div class="card"><div class="ic">🎩</div><div><b>Tenue de la vedette</b><small>+2 % de vues chacune</small><div class="row" style="flex-wrap:wrap;margin-top:6px"><button class="btn small ${!S.skin ? 'primary' : ''}" data-act="skin" data-k="">Normale</button>${S.skins.map(e => `<button class="btn small ${S.skin === e ? 'primary' : ''}" data-act="skin" data-k="${e}">${SKINS[e]}</button>`).join('')}</div></div><span></span></div>`;
+      html += `<h3>${L('Effets spéciaux & tenues (trouvés dans les coffres)', 'Special effects & outfits (found in chests)')}</h3><div class="cards">`;
+      if (S.effects.length) html += `<div class="card"><div class="ic">✨</div><div><b>${L('Effet affiché', 'Active effect')}</b><small>${L(`${S.effects.length} effet(s) · +3 % de vues et de chances de viralité chacun`, `${S.effects.length} effect(s) · +3% views and viral chance each`)}</small><div class="row" style="flex-wrap:wrap;margin-top:6px">${S.effects.map(e => `<button class="btn small ${S.effect === e ? 'primary' : ''}" data-act="effect" data-k="${e}">${EFFECTS[e]}</button>`).join('')}</div></div><span></span></div>`;
+      if (S.skins.length) html += `<div class="card"><div class="ic">🎩</div><div><b>${L('Tenue de la vedette', 'Star’s outfit')}</b><small>${L('+2 % de vues chacune', '+2% views each')}</small><div class="row" style="flex-wrap:wrap;margin-top:6px"><button class="btn small ${!S.skin ? 'primary' : ''}" data-act="skin" data-k="">${L('Normale', 'Default')}</button>${S.skins.map(e => `<button class="btn small ${S.skin === e ? 'primary' : ''}" data-act="skin" data-k="${e}">${SKINS[e]}</button>`).join('')}</div></div><span></span></div>`;
       html += `</div>`;
     }
   } else if (tab === 'chats') {
     const owned = Object.keys(S.cats).length;
-    html += `<h2>🐱 Tes chats influenceurs</h2><p class="lead">${owned}/${CATS.length} chats collectionnés. Les doublons font monter les chats de niveau (+25 % de bonus par niveau).</p>`;
-    html += `<div class="teambar">${Array.from({ length: slots() }, (_, i) => { const id = S.team[i]; return `<span class="slot ${id ? 'full' : ''}">${i === 0 ? '⭐ ' : ''}${id ? CAT[id].nom : 'Place libre'}</span>`; }).join('')}
-      ${S.guest && S.guest.until > now() ? `<span class="slot full" style="border-color:var(--legendaire)">🌟 Invité : ${CAT[S.guest.id].nom} (<span data-live="guest"></span>)</span>` : ''}</div>`;
-    html += `<div class="bonusline">Bonus de l’équipe : <b>+${Math.round(b.views * 100)} % vues · +${Math.round(b.coins * 100)} % pièces · +${Math.round(b.speed * 100)} % vitesse · +${Math.round(b.quality * 100)} % qualité</b></div>`;
-    if (!S.guest || S.guest.until <= now()) html += `<button class="btn ad full" data-act="ad-guest" style="margin-bottom:12px">Inviter un chat Légendaire pendant 5 min</button>`;
+    html += `<h2>🐱 ${L('Tes chats influenceurs', 'Your influencer cats')}</h2><p class="lead">${L(`${owned}/${CATS.length} chats collectionnés. Les doublons font monter les chats de niveau (+25 % de bonus par niveau).`, `${owned}/${CATS.length} cats collected. Duplicates level your cats up (+25% bonus per level).`)}</p>`;
+    html += `<div class="teambar">${Array.from({ length: slots() }, (_, i) => { const id = S.team[i]; return `<span class="slot ${id ? 'full' : ''}">${i === 0 ? '⭐ ' : ''}${id ? CAT[id].nom : L('Place libre', 'Empty slot')}</span>`; }).join('')}
+      ${S.guest && S.guest.until > now() ? `<span class="slot full" style="border-color:var(--legendaire)">🌟 ${L('Invité', 'Guest')} : ${CAT[S.guest.id].nom} (<span data-live="guest"></span>)</span>` : ''}</div>`;
+    html += `<div class="bonusline">${L('Bonus de l’équipe', 'Team bonus')} : <b>${pct(b.views)} ${BONUS_TXT.views} · ${pct(b.coins)} ${BONUS_TXT.coins} · ${pct(b.speed)} ${BONUS_TXT.speed} · ${pct(b.quality)} ${BONUS_TXT.quality}</b></div>`;
+    if (!S.guest || S.guest.until <= now()) html += adBtn(`<button class="btn ad full" data-act="ad-guest" style="margin-bottom:12px">${L('Inviter un chat Légendaire pendant 5 min', 'Invite a Legendary cat for 5 min')}</button>`);
     html += `<div class="catgrid">`;
     const sorted = [...CATS].sort((a, z) => RAR_ORDER.indexOf(a.r) - RAR_ORDER.indexOf(z.r));
     for (const d of sorted) {
       const own = S.cats[d.id]; const inTeam = S.team.indexOf(d.id);
       if (d.event && !own && d.event !== EVENT) continue;
       html += `<div class="catcard r-${d.r} ${own ? '' : 'unknown'}">
-        ${inTeam === 0 ? '<span class="tag">⭐ Vedette</span>' : inTeam > 0 && inTeam < slots() ? '<span class="tag team">Équipe</span>' : ''}
+        ${inTeam === 0 ? `<span class="tag">⭐ ${L('Vedette', 'Star')}</span>` : inTeam > 0 && inTeam < slots() ? `<span class="tag team">${L('Équipe', 'Team')}</span>` : ''}
         <canvas data-cat="${d.id}"></canvas>
         <span class="rar t-${d.r}">${RARITY[d.r].label}${d.event ? ' · ' + EVENTS[d.event].emoji : ''}</span>
         <b>${own ? d.nom : '???'}</b>
-        <small>${own ? `Niv. ${own.lvl}${own.lvl < 10 ? ` · ${own.cards}/${own.lvl} 🃏` : ' MAX'}` : (d.event ? `Événement ${EVENTS[d.event].nom}` : 'À trouver dans les coffres')}</small>
+        <small>${own ? `${L('Niv.', 'Lvl')} ${own.lvl}${own.lvl < 10 ? ` · ${own.cards}/${own.lvl} 🃏` : ' MAX'}` : (d.event ? `${L('Événement', 'Event')} ${EVENTS[d.event].nom}` : L('À trouver dans les coffres', 'Found in chests'))}</small>
         ${own ? `<small style="color:var(--green)">${bonusTxt(catBonus(d.id))}</small>
-        <div class="acts">${inTeam !== 0 ? `<button class="btn small" data-act="star" data-k="${d.id}">⭐</button>` : ''}
-        ${inTeam > 0 ? `<button class="btn small" data-act="unteam" data-k="${d.id}">➖</button>` : inTeam < 0 ? `<button class="btn small" data-act="team" data-k="${d.id}">➕ Équipe</button>` : ''}</div>` : ''}
+        <div class="acts">${inTeam !== 0 ? `<button class="btn small" data-act="star" data-k="${d.id}" title="${L('Vedette', 'Star')}">⭐</button>` : ''}
+        ${inTeam > 0 ? `<button class="btn small" data-act="unteam" data-k="${d.id}">➖</button>` : inTeam < 0 ? `<button class="btn small" data-act="team" data-k="${d.id}">➕ ${L('Équipe', 'Team')}</button>` : ''}</div>` : ''}
       </div>`;
     }
     html += `</div>`;
   } else if (tab === 'coffres') {
-    html += `<h2>🎁 Coffres</h2><p class="lead">Un coffre gratuit arrive toutes les 3 à 5 minutes. Tu en gagnes aussi en publiant et en remplissant des missions.</p>`;
-    html += `<div class="chestbig"><div class="timerbox"><div>Prochain coffre gratuit dans</div><div class="t" data-live="chest"></div>
-      <button class="btn ad" data-act="ad-chest" ${S.chests.length >= 8 ? 'disabled' : ''}>Ouvrir un coffre immédiatement</button></div>`;
-    html += S.chests.length ? `<div class="chestrow">${S.chests.map((c, i) => `<button class="chest ${c.type}" data-act="open" data-i="${i}"><span class="e">${c.type === 'event' ? EVENTS[EVENT]?.emoji || '🎁' : CHESTS[c.type].emoji}</span>${CHESTS[c.type].nom}<span class="btn small primary">Ouvrir</span></button>`).join('')}</div>` : '<p class="lead" style="text-align:center">Aucun coffre en attente.</p>';
-    html += `</div><h3>Contenu possible</h3><div class="cards">
-      <div class="card"><div class="ic">🥉</div><div><b>Bronze</b><small>Pièces + 1 chat (surtout Commun, parfois Rare ou Épique)</small></div><span></span></div>
-      <div class="card"><div class="ic">🥈</div><div><b>Argent</b><small>Plus de pièces + 2 chats · chance de décor, effet ou tenue</small></div><span></span></div>
-      <div class="card"><div class="ic">🥇</div><div><b>Or</b><small>Beaucoup de pièces + 3 chats · Légendaire et Mythique possibles</small></div><span></span></div>
-      ${EVENT ? `<div class="card"><div class="ic">${EVENTS[EVENT].emoji}</div><div><b>Festif (${EVENTS[EVENT].nom})</b><small>Chance d’obtenir ${CAT[EVENTS[EVENT].cat].nom}, exclusif à l’événement</small></div><span></span></div>` : ''}
+    html += `<h2>🎁 ${L('Coffres', 'Chests')}</h2><p class="lead">${L('Un coffre gratuit arrive toutes les 3 à 5 minutes. Tu en gagnes aussi en publiant et en remplissant des missions.', 'A free chest arrives every 3 to 5 minutes. You also earn chests by posting videos and completing missions.')}</p>`;
+    html += `<div class="chestbig"><div class="timerbox"><div>${L('Prochain coffre gratuit dans', 'Next free chest in')}</div><div class="t" data-live="chest"></div>
+      ${adBtn(`<button class="btn ad" data-act="ad-chest" ${S.chests.length >= 8 ? 'disabled' : ''}>${L('Ouvrir un coffre immédiatement', 'Open a chest now')}</button>`)}</div>`;
+    html += S.chests.length ? `<div class="chestrow">${S.chests.map((c, i) => `<button class="chest ${c.type}" data-act="open" data-i="${i}"><span class="e">${c.type === 'event' ? EVENTS[EVENT]?.emoji || '🎁' : CHESTS[c.type].emoji}</span>${CHESTS[c.type].nom}<span class="btn small primary">${L('Ouvrir', 'Open')}</span></button>`).join('')}</div>` : `<p class="lead" style="text-align:center">${L('Aucun coffre en attente.', 'No chests waiting.')}</p>`;
+    html += `</div><h3>${L('Contenu possible', 'Possible contents')}</h3><div class="cards">
+      <div class="card"><div class="ic">🥉</div><div><b>Bronze</b><small>${L('Pièces + 1 chat (surtout Commun, parfois Rare ou Épique)', 'Coins + 1 cat (mostly Common, sometimes Rare or Epic)')}</small></div><span></span></div>
+      <div class="card"><div class="ic">🥈</div><div><b>${L('Argent', 'Silver')}</b><small>${L('Plus de pièces + 2 chats · chance de décor, effet ou tenue', 'More coins + 2 cats · chance of a set, effect or outfit')}</small></div><span></span></div>
+      <div class="card"><div class="ic">🥇</div><div><b>${L('Or', 'Gold')}</b><small>${L('Beaucoup de pièces + 3 chats · Légendaire et Mythique possibles', 'Lots of coins + 3 cats · Legendary and Mythic possible')}</small></div><span></span></div>
+      ${EVENT ? `<div class="card"><div class="ic">${EVENTS[EVENT].emoji}</div><div><b>${L('Festif', 'Festive')} (${EVENTS[EVENT].nom})</b><small>${L(`Chance d’obtenir ${CAT[EVENTS[EVENT].cat].nom}, exclusif à l’événement`, `Chance to get ${CAT[EVENTS[EVENT].cat].nom}, event exclusive`)}</small></div><span></span></div>` : ''}
     </div>`;
   } else if (tab === 'videos') {
     const pr = passiveRate();
-    html += `<h2>📺 Tes vidéos</h2><p class="lead">Les vues arrivent en direct après la publication. Tes anciennes vidéos rapportent aussi en continu : <b style="color:var(--green)">${fmt(pr.views * 60)} vues/min · ${fmt(pr.coins * 60)} 🪙/min</b>.</p>`;
+    html += `<h2>📺 ${L('Tes vidéos', 'Your videos')}</h2><p class="lead">${L('Les vues arrivent en direct après la publication. Tes anciennes vidéos rapportent aussi en continu :', 'Views roll in live after posting. Your older videos keep earning too:')} <b style="color:var(--green)">${fmt(pr.views * 60)} ${BONUS_TXT.views}/min · ${fmt(pr.coins * 60)} 🪙/min</b>.</p>`;
     html += `<div class="cards">`;
-    if (!S.videos.length) html += `<p class="lead" style="text-align:center">Aucune vidéo pour l’instant. Tourne ta première !</p>`;
+    if (!S.videos.length) html += `<p class="lead" style="text-align:center">${L('Aucune vidéo pour l’instant. Tourne ta première !', 'No videos yet. Film your first one!')}</p>`;
     for (const v of S.videos.slice(0, 15)) {
-      html += `<div class="vid ${v.viral ? 'viral' : ''}"><div class="em">${v.emoji}</div><div><b>${v.titre}</b><small><span class="stars" style="font-size:12px">${starsHtml(v.stars)}</span>${v.viral ? ' · 🔥 VIRALE' : ''}${v.doubled ? ' · x2' : ''}</small>
+      html += `<div class="vid ${v.viral ? 'viral' : ''}"><div class="em">${v.emoji}</div><div><b>${v.titre}</b><small><span class="stars" style="font-size:12px">${starsHtml(v.stars)}</span>${v.viral ? ` · 🔥 ${L('VIRALE', 'VIRAL')}` : ''}${v.doubled ? ' · x2' : ''}</small>
         <div class="bar"><i data-live="vbar" data-id="${v.id}"></i></div></div>
-        <div><div class="views" data-live="vviews" data-id="${v.id}"></div>${!v.doubled ? `<button class="btn ad small" data-act="ad-double" data-k="${v.id}">x2 vues</button>` : ''}</div></div>`;
+        <div><div class="views" data-live="vviews" data-id="${v.id}"></div>${!v.doubled ? adBtn(`<button class="btn ad small" data-act="ad-double" data-k="${v.id}">${L('x2 vues', 'x2 views')}</button>`) : ''}</div></div>`;
     }
-    html += `</div><h3>Records</h3><div class="cards"><div class="card"><div class="ic">🏆</div><div><b>Meilleure vidéo : ${fmt(S.stats.bestViews)} vues</b><small>${S.videosMade} vidéos publiées · ${S.stats.viral} virales · ${S.stats.minigames} mini-jeux joués</small></div><span></span></div></div>`;
+    html += `</div><h3>Records</h3><div class="cards"><div class="card"><div class="ic">🏆</div><div><b>${L('Meilleure vidéo', 'Best video')} : ${fmt(S.stats.bestViews)} ${BONUS_TXT.views}</b><small>${L(`${S.videosMade} vidéos publiées · ${S.stats.viral} virales · ${S.stats.minigames} mini-jeux joués`, `${S.videosMade} videos posted · ${S.stats.viral} viral · ${S.stats.minigames} mini-games played`)}</small></div><span></span></div></div>`;
   } else if (tab === 'missions') {
-    if (S.missions.length < 3) { while (S.missions.length < 3) S.missions.push(newMission()); }
-    html += `<h2>🎯 Missions</h2><p class="lead">Remplis-les pour gagner des pièces et des coffres. Une nouvelle mission remplace chaque mission terminée.</p><div class="cards">`;
+    while (S.missions.length < 3) S.missions.push(newMission());
+    html += `<h2>🎯 Missions</h2><p class="lead">${L('Remplis-les pour gagner des pièces et des coffres. Une nouvelle mission remplace chaque mission terminée.', 'Complete them to earn coins and chests. A new mission replaces each one you finish.')}</p><div class="cards">`;
     S.missions.forEach((m, i) => {
       const done = m.prog >= m.target;
       const rw = m.reward.coins ? `🪙 ${fmt(m.reward.coins)}` : `🎁 ${CHESTS[m.reward.chest].nom}`;
-      html += `<div class="card"><div class="ic">${done ? '✅' : '🎯'}</div><div><b>${MISSION_TXT[m.type](m)}</b><small>Récompense : ${rw}</small>
+      html += `<div class="card"><div class="ic">${done ? '✅' : '🎯'}</div><div><b>${MISSION_TXT[m.type](m)}</b><small>${L('Récompense', 'Reward')} : ${rw}</small>
         <div class="bar" style="height:8px;margin-top:4px"><i style="width:${Math.min(100, m.prog / m.target * 100)}%" data-live="mbar" data-i="${i}"></i></div></div>
-        ${done ? `<button class="btn go small" data-act="claim" data-i="${i}">Récupérer</button>` : `<span class="lvl" data-live="mprog" data-i="${i}"></span>`}</div>`;
+        ${done ? `<button class="btn go small" data-act="claim" data-i="${i}">${L('Récupérer', 'Claim')}</button>` : `<span class="lvl" data-live="mprog" data-i="${i}"></span>`}</div>`;
     });
-    html += `</div><p class="lead" style="margin-top:12px">${S.missionsDone} mission(s) accomplie(s).</p>`;
+    html += `</div><p class="lead" style="margin-top:12px">${L(`${S.missionsDone} mission(s) accomplie(s).`, `${S.missionsDone} mission(s) completed.`)}</p>`;
   } else if (tab === 'sponsors') {
     html += `<h2>🤝 Sponsors</h2>`;
     if (S.studio < 2) {
-      html += `<p class="lead">Les marques ne signent qu’avec les studios sérieux. Passe au <b>${STUDIOS[2].nom}</b> pour recevoir des offres de contrat.</p><div class="cards"><div class="card locked"><div class="ic">🔒</div><div><b>Contrats de sponsoring</b><small>Publie des vidéos de qualité dans le temps imparti : grosse récompense + 30 % de pièces pendant le contrat.</small></div><span></span></div></div>`;
+      html += `<p class="lead">${L(`Les marques ne signent qu’avec les studios sérieux. Passe au <b>${STUDIOS[2].nom}</b> pour recevoir des offres de contrat.`, `Brands only sign serious studios. Upgrade to the <b>${STUDIOS[2].nom}</b> to get contract offers.`)}</p><div class="cards"><div class="card locked"><div class="ic">🔒</div><div><b>${L('Contrats de sponsoring', 'Sponsorship deals')}</b><small>${L('Publie des vidéos de qualité dans le temps imparti : grosse récompense + 30 % de pièces pendant le contrat.', 'Post quality videos before the deadline: big reward + 30% coins during the deal.')}</small></div><span></span></div></div>`;
     } else {
-      html += `<p class="lead">Un seul contrat à la fois. Pendant un contrat, tes vidéos rapportent +30 % de pièces.</p>`;
+      html += `<p class="lead">${L('Un seul contrat à la fois. Pendant un contrat, tes vidéos rapportent +30 % de pièces.', 'One deal at a time. During a deal, your videos earn +30% coins.')}</p>`;
       if (S.sponsor) {
         const s = S.sponsor;
-        html += `<div class="card" style="border-color:var(--green)"><div class="ic">${s.emoji}</div><div><b>${s.brand}</b><small>Publier ${s.n} vidéos ${s.minStars}★+ · ${s.prog}/${s.n} · reste <span data-live="sponsor"></span></small>
+        html += `<div class="card" style="border-color:var(--green)"><div class="ic">${s.emoji}</div><div><b>${s.brand}</b><small>${L(`Publier ${s.n} vidéos ${s.minStars}★+`, `Post ${s.n} videos ${s.minStars}★+`)} · ${s.prog}/${s.n} · ${L('reste', 'time left')} <span data-live="sponsor"></span></small>
           <div class="bar" style="height:8px;margin-top:4px"><i style="width:${s.prog / s.n * 100}%"></i></div></div><span class="lvl">🪙 ${fmt(s.reward)}</span></div>`;
       } else {
-        html += `<div class="cards">${S.offers.map((o, i) => `<div class="card"><div class="ic">${o.emoji}</div><div><b>${o.brand}</b><small>Publier ${o.n} vidéos ${o.minStars}★ ou plus en ${fmtTime(o.time)}</small></div>
-          <button class="btn go small" data-act="sign" data-i="${i}">Signer · 🪙 ${fmt(o.reward)}</button></div>`).join('') || '<p class="lead">Aucune offre pour le moment.</p>'}</div>
-          <p class="lead" style="margin-top:10px">Nouvelles offres dans <span data-live="offers"></span></p>`;
+        html += `<div class="cards">${S.offers.map((o, i) => `<div class="card"><div class="ic">${o.emoji}</div><div><b>${o.brand}</b><small>${L(`Publier ${o.n} vidéos ${o.minStars}★ ou plus en ${fmtTime(o.time)}`, `Post ${o.n} videos ${o.minStars}★+ within ${fmtTime(o.time)}`)}</small></div>
+          <button class="btn go small" data-act="sign" data-i="${i}">${L('Signer', 'Sign')} · 🪙 ${fmt(o.reward)}</button></div>`).join('') || `<p class="lead">${L('Aucune offre pour le moment.', 'No offers right now.')}</p>`}</div>
+          <p class="lead" style="margin-top:10px">${L('Nouvelles offres dans', 'New offers in')} <span data-live="offers"></span></p>`;
       }
     }
   }
@@ -883,11 +900,11 @@ function updateLive() {
   document.querySelectorAll('[data-live]').forEach(el => {
     const k = el.dataset.live;
     switch (k) {
-      case 'chest': el.textContent = S.chests.length >= 8 ? 'Plein !' : fmtTime((S.nextChestAt - t) / 1000); break;
+      case 'chest': el.textContent = S.chests.length >= 8 ? L('Plein !', 'Full!') : fmtTime((S.nextChestAt - t) / 1000); break;
       case 'prodbar': if (S.prod) el.style.width = (S.prod.p / S.prod.dur * 100) + '%'; break;
       case 'prodtime': if (S.prod) el.textContent = fmtTime(S.prod.dur - S.prod.p); break;
       case 'prodstars': if (S.prod) el.innerHTML = starsHtml(starsOf(baseQuality() * S.prod.mult)); break;
-      case 'trendtime': el.textContent = `nouvelles dans ${fmtTime((S.trendsAt - t) / 1000)}`; break;
+      case 'trendtime': el.textContent = `${L('nouvelles dans', 'new in')} ${fmtTime((S.trendsAt - t) / 1000)}`; break;
       case 'vbar': { const v = S.videos.find(x => x.id === el.dataset.id); if (v) el.style.width = (v.got / v.total * 100) + '%'; break; }
       case 'vviews': { const v = S.videos.find(x => x.id === el.dataset.id); if (v) el.textContent = '👁 ' + fmt(v.got); break; }
       case 'mprog': { const m = S.missions[+el.dataset.i]; if (m) el.textContent = m.type === 'views' ? `${fmt(m.prog)}/${fmt(m.target)}` : `${Math.floor(m.prog)}/${m.target}`; break; }
@@ -903,29 +920,30 @@ function updateLive() {
 /* ---------- Actions ---------- */
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
-  audio.ensure && S.sound && audio.ensure();
+  if (S.sound) { try { audio.ensure(); } catch (err) { /* ignore */ } }
   const k = b.dataset.k, i = +b.dataset.i;
   switch (b.dataset.act) {
     case 'sel': S.sel = i; sfx('pop'); dirtyActions(); break;
     case 'shoot': startProduction(); break;
     case 'publish': publish(); break;
     case 'mg': startMinigame(k); break;
-    case 'up': { const c = upCost(k); if (S.coins >= c && S.up[k] < UPGRADES[k].max) { S.coins -= c; S.up[k]++; sfx('cash'); toast(`${UPGRADES[k].emoji} ${UPGRADES[k].nom} niveau ${S.up[k]} !`, 'good'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
-    case 'studio': { const ns = STUDIOS[S.studio + 1]; if (ns && S.coins >= ns.cost) { S.coins -= ns.cost; S.studio++; sfx('fanfare'); toast(`🏢 Bienvenue au ${ns.nom} ! ${ns.slots} chats dans l’équipe.`, 'gold'); progress('upgrade', 1); if (S.studio === 2) rollOffers(); dirtyTab(); } break; }
-    case 'platform': { const p = PLATFORMS.find(x => x.id === k); if (p && S.coins >= p.cost && S.subs >= p.subs) { S.coins -= p.cost; S.platforms.push(k); sfx('fanfare'); toast(`${p.emoji} Ta chaîne est maintenant sur ${p.nom} !`, 'gold'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
-    case 'decor': { const d = DECOR[k]; if (d && S.coins >= d.cost) { S.coins -= d.cost; S.decors.push(k); sfx('cash'); toast(`🖼️ Nouveau décor : ${d.label}`, 'good'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
+    case 'up': { const c = upCost(k); if (S.coins >= c && S.up[k] < UPGRADES[k].max) { S.coins -= c; S.up[k]++; sfx('cash'); toast(`${UPGRADES[k].emoji} ${UPGRADES[k].nom} ${L('niveau', 'level')} ${S.up[k]} !`, 'good'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
+    case 'studio': { const ns = STUDIOS[S.studio + 1]; if (ns && S.coins >= ns.cost) { S.coins -= ns.cost; S.studio++; sfx('fanfare'); happytime(); toast(L(`🏢 Bienvenue au ${ns.nom} ! ${ns.slots} chats dans l’équipe.`, `🏢 Welcome to the ${ns.nom}! ${ns.slots} cats in the team.`), 'gold'); progress('upgrade', 1); if (S.studio === 2) rollOffers(); dirtyTab(); } break; }
+    case 'platform': { const p = PLATFORMS.find(x => x.id === k); if (p && S.coins >= p.cost && S.subs >= p.subs) { S.coins -= p.cost; S.platforms.push(k); sfx('fanfare'); toast(L(`${p.emoji} Ta chaîne est maintenant sur ${p.nom} !`, `${p.emoji} Your channel is now on ${p.nom}!`), 'gold'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
+    case 'decor': { const d = DECOR[k]; if (d && S.coins >= d.cost) { S.coins -= d.cost; S.decors.push(k); sfx('cash'); toast(`🖼️ ${L('Nouveau décor', 'New set')} : ${d.label}`, 'good'); progress('upgrade', 1); dirtyTab(); dirtyActions(); } break; }
     case 'effect': S.effect = S.effect === k ? null : k; dirtyTab(); break;
     case 'skin': S.skin = k || null; dirtyTab(); break;
     case 'star': { S.team = [k, ...S.team.filter(x => x !== k)]; sfx('miaou'); dirtyTab(); break; }
-    case 'team': { const t = S.team.slice(0, slots()); if (t.length >= slots()) { toast(`L’équipe est complète (${slots()} places). Agrandis ton studio !`, 'bad'); break; } S.team = [...t, k]; sfx('pop'); dirtyTab(); break; }
+    case 'team': { const t = S.team.slice(0, slots()); if (t.length >= slots()) { toast(L(`L’équipe est complète (${slots()} places). Agrandis ton studio !`, `Your team is full (${slots()} slots). Upgrade your studio!`), 'bad'); break; } S.team = [...t, k]; sfx('pop'); dirtyTab(); break; }
     case 'unteam': S.team = S.team.filter(x => x !== k); dirtyTab(); break;
     case 'open': openChest(i); break;
     case 'claim': claimMission(i); break;
     case 'sign': acceptOffer(i); break;
-    case 'ad-speed': if (S.prod && await Ads.rewarded()) { S.prod.p = S.prod.dur; toast('⚡ Montage terminé !', 'good'); } break;
+    case 'lang': setLang(P.lang === 'fr' ? 'en' : 'fr'); break;
+    case 'ad-speed': if (S.prod && await Ads.rewarded()) { S.prod.p = S.prod.dur; toast(L('⚡ Montage terminé !', '⚡ Editing done!'), 'good'); } break;
     case 'ad-chest': if (S.chests.length < 8 && await Ads.rewarded()) { const ty = Math.random() < 0.35 ? 'or' : 'argent'; addChest(ty); openChest(S.chests.length - 1); } break;
-    case 'ad-double': { const v = S.videos.find(x => x.id === k); if (v && !v.doubled && await Ads.rewarded()) { v.doubled = true; const extra = v.total; v.total *= 2; if (v.got >= extra - 1) { credit(extra, v.cpv, v.spv); v.got = v.total; } toast(`📈 Vues doublées : +${fmt(extra)} 👁`, 'gold'); sfx('fanfare'); dirtyTab(); } break; }
-    case 'ad-guest': if (await Ads.rewarded()) { const pool = CATS.filter(c => c.r === 'legendaire' && !c.event); const g = pick(pool); S.guest = { id: g.id, until: now() + 300000 }; toast(`🌟 ${g.nom} rejoint ton studio pendant 5 min !`, 'gold'); sfx('fanfare'); dirtyTab(); } break;
+    case 'ad-double': { const v = S.videos.find(x => x.id === k); if (v && !v.doubled && await Ads.rewarded()) { v.doubled = true; const extra = v.total; v.total *= 2; if (v.got >= extra - 1) { credit(extra, v.cpv, v.spv); v.got = v.total; } toast(`📈 ${L('Vues doublées', 'Views doubled')} : +${fmt(extra)} 👁`, 'gold'); sfx('fanfare'); dirtyTab(); } break; }
+    case 'ad-guest': if (await Ads.rewarded()) { const pool = CATS.filter(c => c.r === 'legendaire' && !c.event); const g = pick(pool); S.guest = { id: g.id, until: now() + 300000 }; toast(L(`🌟 ${g.nom} rejoint ton studio pendant 5 min !`, `🌟 ${g.nom} joins your studio for 5 min!`), 'gold'); sfx('fanfare'); dirtyTab(); } break;
   }
 });
 $('#tabs').addEventListener('click', (e) => {
@@ -936,31 +954,34 @@ $('#btnSound').addEventListener('click', () => { S.sound = !S.sound; $('#btnSoun
 cv.addEventListener('click', () => { sfx('miaou'); spawn('up', 3); });
 if (EVENT) {
   const ev = EVENTS[EVENT]; const eb = $('#eventBadge'); eb.hidden = false; eb.dataset.ev = EVENT; eb.textContent = `${ev.emoji} ${ev.nom}`;
-  eb.addEventListener('click', () => openModal(`<h2>${ev.emoji} Événement ${ev.nom}</h2><p>Tendances spéciales (+25 % de vues), coffres festifs et un chat exclusif à collectionner :</p>
-    <div class="reveal"><div class="reward r-legendaire"><canvas id="evcat"></canvas><b>${CAT[ev.cat].nom}</b><small>${bonusTxt(CAT[ev.cat].bonus)}</small></div></div><button class="btn primary" data-close>C’est parti !</button>`) || catThumb($('#evcat'), ev.cat));
+  eb.addEventListener('click', () => {
+    openModal(`<h2>${ev.emoji} ${L('Événement', 'Event')} : ${ev.nom}</h2><p>${L('Tendances spéciales (+25 % de vues), coffres festifs et un chat exclusif à collectionner :', 'Special trends (+25% views), festive chests and an exclusive cat to collect:')}</p>
+    <div class="reveal"><div class="reward r-legendaire"><canvas id="evcat"></canvas><b>${CAT[ev.cat].nom}</b><small>${bonusTxt(CAT[ev.cat].bonus)}</small></div></div><button class="btn primary" data-close>${L('C’est parti !', 'Let’s go!')}</button>`);
+    catThumb($('#evcat'), ev.cat);
+  });
 }
 
 /* ---------- Ouverture de coffre ---------- */
 function showChestOpening(type, rewards) {
   const def = CHESTS[type];
-  openModal(`<h2>${def.nom}</h2><p>Touche le coffre pour l’ouvrir !</p><div class="bigchest" id="bigchest">${type === 'event' && EVENT ? EVENTS[EVENT].emoji : '🎁'}</div>`, false);
+  openModal(`<h2>${def.nom}</h2><p>${L('Touche le coffre pour l’ouvrir !', 'Tap the chest to open it!')}</p><div class="bigchest" id="bigchest">${type === 'event' && EVENT ? EVENTS[EVENT].emoji : '🎁'}</div>`, false);
   sfx('roulement');
   $('#bigchest').onclick = () => {
     sfx('fanfare');
     const html = rewards.map((r, k) => {
       const delay = `style="animation-delay:${k * 0.18}s"`;
-      if (r.type === 'coins') return `<div class="reward" ${delay}><div class="e">🪙</div><b>+${fmt(r.n)}</b><small>pièces</small></div>`;
-      if (r.type === 'cat') { const d = CAT[r.id]; return `<div class="reward r-${d.r}" ${delay}><canvas data-rcat="${r.id}"></canvas><b>${d.nom}</b><small class="t-${d.r}">${RARITY[d.r].label}</small><small>${r.isNew ? '✨ NOUVEAU !' : r.up ? `⬆️ Niveau ${r.up} !` : '+1 🃏 doublon'}</small></div>`; }
-      if (r.type === 'decor') return `<div class="reward" ${delay}><div class="e">🖼️</div><b>${DECOR[r.id].label}</b><small>Nouveau décor</small></div>`;
-      if (r.type === 'effect') return `<div class="reward" ${delay}><div class="e">✨</div><b>${EFFECTS[r.id]}</b><small>Effet spécial</small></div>`;
-      if (r.type === 'skin') return `<div class="reward" ${delay}><div class="e">🎩</div><b>${SKINS[r.id]}</b><small>Tenue</small></div>`;
+      if (r.type === 'coins') return `<div class="reward" ${delay}><div class="e">🪙</div><b>+${fmt(r.n)}</b><small>${BONUS_TXT.coins}</small></div>`;
+      if (r.type === 'cat') { const d = CAT[r.id]; return `<div class="reward r-${d.r}" ${delay}><canvas data-rcat="${r.id}"></canvas><b>${d.nom}</b><small class="t-${d.r}">${RARITY[d.r].label}</small><small>${r.isNew ? L('✨ NOUVEAU !', '✨ NEW!') : r.up ? `⬆️ ${L('Niveau', 'Level')} ${r.up} !` : L('+1 🃏 doublon', '+1 🃏 duplicate')}</small></div>`; }
+      if (r.type === 'decor') return `<div class="reward" ${delay}><div class="e">🖼️</div><b>${DECOR[r.id].label}</b><small>${L('Nouveau décor', 'New set')}</small></div>`;
+      if (r.type === 'effect') return `<div class="reward" ${delay}><div class="e">✨</div><b>${EFFECTS[r.id]}</b><small>${L('Effet spécial', 'Special effect')}</small></div>`;
+      if (r.type === 'skin') return `<div class="reward" ${delay}><div class="e">🎩</div><b>${SKINS[r.id]}</b><small>${L('Tenue', 'Outfit')}</small></div>`;
       return '';
     }).join('');
-    $('#modalBox').innerHTML = `<h2>🎉 Récompenses</h2><div class="reveal">${html}</div><button class="btn primary big full" data-close>Super !</button>`;
+    $('#modalBox').innerHTML = `<h2>🎉 ${L('Récompenses', 'Rewards')}</h2><div class="reveal">${html}</div><button class="btn primary big full" data-close>${L('Super !', 'Awesome!')}</button>`;
     $('#modal').dataset.closable = '1';
     $('#modalBox').querySelectorAll('canvas[data-rcat]').forEach(c => catThumb(c, c.dataset.rcat, 'choque'));
     const best = rewards.filter(r => r.type === 'cat').map(r => CAT[r.id].r);
-    if (best.includes('mythique') || best.includes('legendaire')) { sfx('boom'); spawn('up', 30); }
+    if (best.includes('mythique') || best.includes('legendaire')) { sfx('boom'); spawn('up', 30); happytime(); }
   };
 }
 
@@ -972,9 +993,9 @@ function mgStop() { if (mg) { mg.stop = true; window.removeEventListener('keydow
 
 function startMinigame(kind) {
   if (!S.prod || S.prod.games[kind] != null) return;
-  const titles = { shot: ['📸 Prise de vue', 'Clique (ou Espace) quand le curseur est dans la zone verte. 3 photos !'], edit: ['🎬 Montage', 'Touche les clips quand ils arrivent sur la ligne (ou touches ← ↓ →).'], trend: ['🔥 Tendance virale', 'Attrape les bons hashtags 💖, évite les mauvais ☠️ !'] };
+  const titles = { shot: [L('📸 Prise de vue', '📸 Photo shoot'), L('Clique (ou Espace) quand le curseur est dans la zone verte. 3 photos !', 'Click (or press Space) when the cursor is in the green zone. 3 shots!')], edit: [L('🎬 Montage', '🎬 Editing'), L('Touche les clips quand ils arrivent sur la ligne (ou touches ← ↓ →).', 'Tap the clips when they reach the line (or use ← ↓ →).')], trend: [L('🔥 Tendance virale', '🔥 Viral trend'), L('Attrape les bons hashtags 💖, évite les mauvais ☠️ !', 'Catch the good hashtags 💖, avoid the bad ones ☠️!')] };
   openModal(`<h2>${titles[kind][0]}</h2><p>${titles[kind][1]}</p><canvas class="mg" id="mgc" width="800" height="600"></canvas>
-    <div class="row" style="margin-top:10px"><button class="btn" id="mgquit">Abandonner</button></div>`, false);
+    <div class="row" style="margin-top:10px"><button class="btn" id="mgquit">${L('Abandonner', 'Give up')}</button></div>`, false);
   const canvas = $('#mgc'); const c = canvas.getContext('2d');
   mg = { kind, t: 0, stop: false, canvas, c, score: 0, done: false };
   $('#mgquit').onclick = () => endMinigame(0);
@@ -997,10 +1018,10 @@ function endMinigame(score) {
     const remain = S.prod.dur - S.prod.p; S.prod.p += remain * (0.25 + 0.35 * score);
   }
   S.stats.minigames++; progress('minigame', 1);
-  const grade = score >= 0.9 ? 'PARFAIT !' : score >= 0.6 ? 'Super !' : score >= 0.3 ? 'Pas mal' : 'Raté…';
+  const grade = score >= 0.9 ? L('PARFAIT !', 'PERFECT!') : score >= 0.6 ? L('Super !', 'Great!') : score >= 0.3 ? L('Pas mal', 'Not bad') : L('Raté…', 'Missed…');
   sfx(score >= 0.6 ? 'fanfare' : 'triste');
-  $('#modalBox').innerHTML = `<h2>${grade}</h2><p>Score : <b>${Math.round(score * 100)} %</b></p>
-    <div class="reveal"><div class="reward"><div class="e">⭐</div><b>+${Math.round(score * 50)} %</b><small>qualité</small></div><div class="reward"><div class="e">⏩</div><b>−${Math.round((0.25 + 0.35 * score) * 100)} %</b><small>temps restant</small></div></div>
+  $('#modalBox').innerHTML = `<h2>${grade}</h2><p>Score : <b>${Math.round(score * 100)}${PCT}</b></p>
+    <div class="reveal"><div class="reward"><div class="e">⭐</div><b>+${Math.round(score * 50)}${PCT}</b><small>${BONUS_TXT.quality}</small></div><div class="reward"><div class="e">⏩</div><b>−${Math.round((0.25 + 0.35 * score) * 100)}${PCT}</b><small>${L('temps restant', 'time left')}</small></div></div>
     <button class="btn primary big full" data-close>Continuer</button>`;
   $('#modal').dataset.closable = '1';
   window.removeEventListener('keydown', mg.onKey); mg.stop = true; mg = null;
@@ -1031,8 +1052,8 @@ function mgShot(m) {
     c.save(); c.scale(800 / W, 800 / W); c.translate(0, -560); drawScene(c, S.prod?.decor || 'salon', m.t); c.restore();
     drawCat(c, { x: 400, y: 470, s: 0.4, fur: sc.fur, emo: m.wait > 0 ? m.emo : 'neutre', acc: catAccWithSkin(sc), t: m.t, local: 0.5 - m.wait });
     // viseur
-    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 5; const L = 50;
-    [[120, 40], [680, 40], [120, 420], [680, 420]].forEach(([x, y], k) => { const sx = k % 2 ? -1 : 1, sy = k > 1 ? -1 : 1; c.beginPath(); c.moveTo(x, y + sy * L); c.lineTo(x, y); c.lineTo(x + sx * L, y); c.stroke(); });
+    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 5; const CL = 50;
+    [[120, 40], [680, 40], [120, 420], [680, 420]].forEach(([x, y], k) => { const sx = k % 2 ? -1 : 1, sy = k > 1 ? -1 : 1; c.beginPath(); c.moveTo(x, y + sy * CL); c.lineTo(x, y); c.lineTo(x + sx * CL, y); c.stroke(); });
     if (m.flash > 0) { c.fillStyle = `rgba(255,255,255,${m.flash})`; c.fillRect(0, 0, 800, 600); }
     // barre
     c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 470, 800, 130);
@@ -1042,7 +1063,7 @@ function mgShot(m) {
     c.fillStyle = '#FFD23F'; c.fillRect(bx + (m.zone + m.zw / 2) * bw - 7, by, 14, bh);
     c.fillStyle = '#FFFFFF'; c.fillRect(bx + m.x * bw - 4, by - 12, 8, bh + 24);
     mgText(c, `📸 ${m.shots.length}/3`, 400, 570, 30);
-    m.shots.forEach((s, k) => mgText(c, s >= 1 ? 'PARFAIT' : s >= 0.75 ? 'BIEN' : s > 0 ? 'BOF' : 'FLOU', 150 + k * 250, 80, 40, s >= 0.75 ? '#3CE87A' : s > 0 ? '#FFD23F' : '#FF4F5E'));
+    m.shots.forEach((s, k) => mgText(c, s >= 1 ? L('PARFAIT', 'PERFECT') : s >= 0.75 ? L('BIEN', 'GOOD') : s > 0 ? L('BOF', 'MEH') : L('FLOU', 'BLURRY'), 150 + k * 250, 80, 40, s >= 0.75 ? '#3CE87A' : s > 0 ? '#FFD23F' : '#FF4F5E'));
     c.restore();
   };
 }
@@ -1059,8 +1080,8 @@ function mgEdit(m) {
     if (lane < 0) return;
     let best = null, bd = 1;
     for (const n of m.notes) { if (n.hit || n.miss || n.lane !== lane) continue; const d = Math.abs(n.t - m.t); if (d < bd) { bd = d; best = n; } }
-    if (best && bd < 0.18) { best.hit = true; m.hits += bd < 0.08 ? 1 : 0.7; m.combo++; sfx('pop'); m.fb.push({ lane, txt: bd < 0.08 ? 'PARFAIT' : 'BIEN', col: bd < 0.08 ? '#3CE87A' : '#FFD23F', t: 0 }); }
-    else { m.combo = 0; m.fb.push({ lane, txt: 'RATÉ', col: '#FF4F5E', t: 0 }); }
+    if (best && bd < 0.18) { best.hit = true; m.hits += bd < 0.08 ? 1 : 0.7; m.combo++; sfx('pop'); m.fb.push({ lane, txt: bd < 0.08 ? L('PARFAIT', 'PERFECT') : L('BIEN', 'GOOD'), col: bd < 0.08 ? '#3CE87A' : '#FFD23F', t: 0 }); }
+    else { m.combo = 0; m.fb.push({ lane, txt: L('RATÉ', 'MISS'), col: '#FF4F5E', t: 0 }); }
   };
   m.update = (dt) => {
     for (const n of m.notes) if (!n.hit && !n.miss && m.t - n.t > 0.2) { n.miss = true; m.combo = 0; }
@@ -1089,8 +1110,8 @@ function mgEdit(m) {
 
 /* 🔥 Tendance virale : attraper les hashtags */
 function mgTrend(m) {
-  const GOOD = ['#chat', '#viral', '#pourtoi', '#miaou', '#fyp', '#drôle', '#chatdrôle', '#trend', '#catsoftiktok', '#mignon'];
-  const BAD = ['#ennui', '#spam', '#flop', '#cringe', '#bug'];
+  const GOOD = L(['#chat', '#viral', '#pourtoi', '#miaou', '#fyp', '#drôle', '#chatdrôle', '#trend', '#catsoftiktok', '#mignon'], ['#cat', '#viral', '#foryou', '#meow', '#fyp', '#funny', '#funnycat', '#trend', '#catsoftiktok', '#cute']);
+  const BAD = L(['#ennui', '#spam', '#flop', '#cringe', '#bug'], ['#boring', '#spam', '#flop', '#cringe', '#bug']);
   m.tags = []; m.good = 0; m.bad = 0; m.spawned = 0; m.next = 0; m.pops = [];
   m.tap = (x, y) => {
     for (let i = m.tags.length - 1; i >= 0; i--) {
@@ -1135,10 +1156,22 @@ function mgTrend(m) {
   };
 }
 
+function applyStaticText() {
+  document.title = L('Chatastrophe Studio Tycoon', 'Catastrophe Studio Tycoon');
+  $('#brandName').innerHTML = L('Chatastrophe <span>Tycoon</span>', 'Catastrophe <span>Tycoon</span>');
+  const names = { studio: L('Studio', 'Studio'), chats: L('Chats', 'Cats'), coffres: L('Coffres', 'Chests'), videos: L('Vidéos', 'Videos'), missions: 'Missions', sponsors: 'Sponsors' };
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => { b.querySelector('span').textContent = names[b.dataset.tab]; });
+  $('#btnLang').textContent = P.lang === 'fr' ? 'EN' : 'FR';
+  $('#btnLang').title = L('Switch to English', 'Passer en français');
+  $('#sCoinsBox').title = BONUS_TXT.coins; $('#sSubsBox').title = L('Abonnés', 'Subscribers'); $('#sViewsBox').title = L('Vues', 'Views');
+}
+
 /* =====================================================================
    DÉMARRAGE
    ===================================================================== */
 function init() {
+  if (langChanged && !S.prod && !S.ready) S.trendsAt = 0;
+  applyStaticText();
   if (!S.trends.length || (!S.prod && !S.ready && now() > S.trendsAt)) rollTrends();
   while (S.missions.length < 3) S.missions.push(newMission());
   if (S.studio >= 2 && !S.offers.length && !S.sponsor) rollOffers();
@@ -1151,13 +1184,17 @@ function init() {
   updateBadges();
   setInterval(() => { if (tabDirty) renderTab(); if (actDirty) renderActions(); updateLive(); updateBadges(); }, 250);
   setInterval(save, 5000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); gameplayStop(); } else gameplayStart(); });
+  // Pas de défilement de la page avec Espace / flèches
+  window.addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && !/INPUT|TEXTAREA/.test(e.target.tagName)) e.preventDefault(); });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('pagehide', save);
   renderTab(); renderActions();
   requestAnimationFrame((ts) => { lastFrame = ts; requestAnimationFrame(frame); });
+  loadingDone(); gameplayStart();
   document.fonts && document.fonts.ready.then(() => { dirtyTab(); });
 }
 init();
 
 // Accès console pour tester : window.tycoon.S
-window.tycoon = { S, save, reset: () => { noSave = true; localStorage.removeItem(SAVE_KEY); location.reload(); } };
+window.tycoon = { S, save, reset: () => { noSave = true; erase(SAVE_KEY); location.reload(); } };

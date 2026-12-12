@@ -3,6 +3,8 @@
  * Repère logique : 1080 × 1920, marge de 260 px pour les mouvements de caméra.
  */
 export const W = 1080, H = 1920, M = 260;
+/** Textes peints dans les décors (modifiables pour une autre langue avant le premier rendu). */
+export const SCENE_TEXT = { tribunal: 'COUR SUPRÊME DES CROQUETTES', gym: 'PAS DE SIESTE = PAS DE GAINS' };
 const TAU = Math.PI * 2;
 const OUT = '#1E1419';
 
@@ -150,13 +152,13 @@ const PAINT = {
     c.fillStyle = lg(c, -M, 1440, [[0, '#7A4A2A'], [1, '#A8683D']]); c.fillRect(-M, -M, W + 2 * M, 1440 + M);
     c.strokeStyle = 'rgba(0,0,0,0.18)'; c.lineWidth = 8; for (let x = -M; x < W + M; x += 150) { c.beginPath(); c.moveTo(x, -M); c.lineTo(x, 1440); c.stroke(); }
     circ(c, 540, 380, 150, '#FFCC2E', 9); txt(c, '⚖️', 540, 385, 170, '#000');
-    box(c, 100, 760, 880, 340, '#5A3420', 18); box(c, 80, 720, 920, 60, '#8B5A3C', 10); txt(c, 'COUR SUPRÊME DES CROQUETTES', 540, 930, 46, '#FFE27A', OUT, 0);
+    box(c, 100, 760, 880, 340, '#5A3420', 18); box(c, 80, 720, 920, 60, '#8B5A3C', 10); txt(c, SCENE_TEXT.tribunal, 540, 930, 46, '#FFE27A', OUT, 0);
     box(c, 160, 1180, 760, 260, '#6B4029', 14);
     floor(c, 1440, '#4A2C1A', '#2E1A0F');
   },
   salle_sport(c) {
     c.fillStyle = lg(c, -M, 1440, [[0, '#3A3A44'], [1, '#5A5A66']]); c.fillRect(-M, -M, W + 2 * M, 1440 + M);
-    box(c, 100, 260, 880, 150, '#FF6A1A', 20); txt(c, 'PAS DE SIESTE = PAS DE GAINS', 540, 336, 52, '#FFFFFF', OUT, 8);
+    box(c, 100, 260, 880, 150, '#FF6A1A', 20); txt(c, SCENE_TEXT.gym, 540, 336, 52, '#FFFFFF', OUT, 8);
     box(c, 140, 480, 800, 560, '#AFC7D9', 10); c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.moveTo(200, 1040); c.lineTo(420, 480); c.lineTo(520, 480); c.lineTo(300, 1040); c.closePath(); c.fill();
     const db = (x, y) => { box(c, x - 90, y - 8, 180, 16, '#9AA3B2', 6, 4); box(c, x - 110, y - 40, 34, 80, '#22232B', 8, 5); box(c, x + 76, y - 40, 34, 80, '#22232B', 8, 5); };
     box(c, -40, 1150, 330, 30, '#8B5A3C', 8); db(130, 1110); box(c, 790, 1150, 330, 30, '#8B5A3C', 8); db(950, 1110);

@@ -14,6 +14,7 @@
     // Les chemins relatifs exigent une barre finale (/tycoon → /tycoon/)
     if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
   </script>
+  <script>window.GAME_CONFIG = { ads: 'demo' };</script>
   <link rel="preload" href="../fonts/luckiest-guy.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -21,16 +22,17 @@
   <header class="hud">
     <div class="brand">
       <div class="logo">🎬</div>
-      <div class="brand-txt"><h1>Chatastrophe <span>Tycoon</span></h1><small id="rank">🐣 Débutant</small></div>
+      <div class="brand-txt"><h1 id="brandName">Chatastrophe <span>Tycoon</span></h1><small id="rank">🐣 Débutant</small></div>
     </div>
     <div class="stats">
-      <div class="stat" title="Pièces"><b>🪙</b><span id="sCoins">0</span><em id="sRate"></em></div>
-      <div class="stat" title="Abonnés"><b>👥</b><span id="sSubs">0</span></div>
-      <div class="stat" title="Vues totales"><b>👁️</b><span id="sViews">0</span></div>
+      <div class="stat" id="sCoinsBox"><b>🪙</b><span id="sCoins">0</span><em id="sRate"></em></div>
+      <div class="stat" id="sSubsBox"><b>👥</b><span id="sSubs">0</span></div>
+      <div class="stat" id="sViewsBox"><b>👁️</b><span id="sViews">0</span></div>
     </div>
     <div class="hud-right">
       <button id="eventBadge" class="pill event" hidden></button>
-      <button id="btnSound" class="icon-btn" title="Son">🔊</button>
+      <button id="btnLang" class="icon-btn lang" data-act="lang">EN</button>
+      <button id="btnSound" class="icon-btn" title="Son / Sound">🔊</button>
     </div>
   </header>
 
@@ -40,8 +42,10 @@
         <div class="notch"></div>
         <canvas id="phone" width="360" height="640" aria-label="Studio"></canvas>
       </div>
-      <div id="hint" class="hint" hidden></div>
-      <div id="actions" class="actions"></div>
+      <div class="actcol">
+        <div id="hint" class="hint" hidden></div>
+        <div id="actions" class="actions"></div>
+      </div>
     </section>
 
     <section class="side">
