@@ -9,7 +9,8 @@ const ell = (c, x, y, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(x, y, Math.
 
 /**
  * @param c   contexte 2D
- * @param o   { x, y, s, fur, emo, acc, t, talk, bounce, look }
+ * @param o   { x, y, s, fur, emo, acc, t, talk, bounce, look, walk, dir }
+ *            walk : phase de marche (nombre de pas, null = immobile), dir : -1 gauche / 1 droite
  */
 export function drawCat(c, o) {
   const fur = FURS[o.fur] || FURS.roux;
@@ -26,13 +27,19 @@ export function drawCat(c, o) {
   if (emo === 'choque') { const k = Math.max(0, 1 - (o.local || 0) / 0.25); sy = 1 + 0.12 * k; sx = 1 - 0.06 * k; }
   if (emo === 'fier') tilt = -0.06;
   if (emo === 'dodo') { sy = 1 + Math.sin(t * 1.6) * 0.02; bob = 0; }
+  // Marche : petit rebond à chaque pas, balancement du corps
+  const walking = o.walk != null;
+  const ph = walking ? o.walk * Math.PI : 0;
+  let sway = 0;
+  if (walking) { bob = -Math.abs(Math.sin(ph)) * 34; sway = Math.sin(ph) * 0.06; sy *= 1 - 0.04 * Math.abs(Math.cos(ph)); }
   c.translate(o.x + shake, o.y + bob * (o.s || 1));
-  c.scale((o.s || 1) * sx, (o.s || 1) * sy);
+  c.rotate(sway);
+  c.scale((o.s || 1) * sx * (walking && o.dir < 0 ? -1 : 1), (o.s || 1) * sy);
   const outline = 'rgba(30,20,25,0.92)';
   c.lineJoin = 'round'; c.lineCap = 'round';
 
   // ---------- Queue ----------
-  const wag = Math.sin(t * (emo === 'colere' ? 8 : 2.2)) * (emo === 'colere' ? 60 : 35);
+  const wag = walking ? Math.sin(ph * 2) * 45 + 20 : Math.sin(t * (emo === 'colere' ? 8 : 2.2)) * (emo === 'colere' ? 60 : 35);
   c.lineWidth = 64; c.strokeStyle = outline;
   const tail = () => { c.beginPath(); c.moveTo(150, -70); c.bezierCurveTo(330, -40, 330 + wag * 0.3, -260, 250 + wag, -380); };
   tail(); c.stroke();
@@ -58,8 +65,14 @@ export function drawCat(c, o) {
   c.restore();
   // Pattes
   const pawCol = fur.mask ? fur.dark : fur.patches ? '#FFFFFF' : fur.light;
-  [-75, 75].forEach(px => { ell(c, px, -10, 62, 38); c.fillStyle = pawCol; c.fill(); c.lineWidth = 9; c.strokeStyle = outline; c.stroke();
-    c.lineWidth = 5; [-18, 0, 18].forEach(d => { c.beginPath(); c.moveTo(px + d, -8); c.lineTo(px + d, 14); c.stroke(); }); });
+  [-75, 75].forEach((px0, side) => {
+    // En marche : une patte se lève et avance pendant que l'autre reste au sol
+    const lift = walking ? Math.max(0, Math.sin(ph + side * Math.PI)) : 0;
+    const px = px0 + (walking ? lift * 30 : 0); const py = -lift * 70;
+    c.save(); c.translate(0, py);
+    ell(c, px, -10, 62, 38); c.fillStyle = pawCol; c.fill(); c.lineWidth = 9; c.strokeStyle = outline; c.stroke();
+    c.lineWidth = 5; [-18, 0, 18].forEach(d => { c.beginPath(); c.moveTo(px + d, -8); c.lineTo(px + d, 14); c.stroke(); });
+    c.restore(); });
 
   // ---------- Cou (accessoires portés sur le corps) ----------
   drawNeck(c, acc.cou, t);
@@ -67,7 +80,7 @@ export function drawCat(c, o) {
   // ---------- Tête ----------
   c.save();
   c.translate(0, -420);
-  c.rotate(tilt + (emo === 'suspicieux' ? Math.sin(t * 1.5) * 0.04 : 0));
+  c.rotate(tilt - sway * 0.7 + (emo === 'suspicieux' ? Math.sin(t * 1.5) * 0.04 : 0));
   // Oreilles
   const earFlop = emo === 'pleure' || emo === 'dodo' ? 0.35 : emo === 'colere' ? 0.25 : 0;
   [-1, 1].forEach(side => {

@@ -16,6 +16,39 @@ const SUB_Y = 650;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const easeBack = (x) => { x = clamp(x); const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+/* ---------- Déplacements du chat (marche entre les pièces) ---------- */
+const SPOTS = [540, 400, 690, 470, 610];
+const STEP = 120; // pixels par pas
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeInOut = (x) => { x = clamp(x); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+/** Position du chat dans le plan : il entre dans chaque nouvelle pièce, en sort avant d'en changer, et se déplace d'un plan à l'autre. */
+function staging(b, lt, beats) {
+  const i = b.index || 0;
+  const prev = beats[i - 1], next = beats[i + 1];
+  const home = i === 0 ? 540 : SPOTS[i % SPOTS.length];
+  const newRoom = i > 0 && prev && prev.sc !== b.sc;
+  const leaving = next && next.sc !== b.sc && b.dur > 1.6;
+  const inDir = i % 2 ? -1 : 1;              // sens de marche à l'entrée
+  const outDir = (i + 1) % 2 ? -1 : 1;       // la sortie va vers le côté d'où entrera le plan suivant
+  let x = home, walk = null, dir = inDir, roomK = 1;
+  const enterT = Math.min(1.0, b.dur * 0.42);
+  if (newRoom) {
+    roomK = easeOut(lt / 0.55);
+    const x0 = inDir > 0 ? -320 : W + 320;
+    if (lt < enterT) { const k = easeInOut(lt / enterT); x = lerp(x0, home, k); walk = Math.abs(x - x0) / STEP; }
+  } else if (i > 0 && prev) {
+    const from = i - 1 === 0 ? 540 : SPOTS[(i - 1) % SPOTS.length];
+    const moveT = Math.min(0.7, b.dur * 0.35);
+    if (Math.abs(from - home) > 20 && lt < moveT) { const k = easeInOut(lt / moveT); x = lerp(from, home, k); walk = Math.abs(x - from) / STEP; dir = home > from ? 1 : -1; }
+  }
+  if (leaving) {
+    const exitT = Math.min(0.8, b.dur * 0.3);
+    const t0 = b.dur - exitT;
+    if (lt > t0) { const k = easeInOut((lt - t0) / exitT); const x1 = outDir > 0 ? W + 320 : -320; x = lerp(home, x1, k); walk = Math.abs(x - home) / STEP; dir = outDir; }
+  }
+  return { x, walk, dir, newRoom, inDir, roomK };
+}
+
 const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
 function outlined(c, s, x, y, size, fill, opts = {}) {
@@ -112,11 +145,15 @@ export class Renderer {
     c.scale(s, s);
     c.translate(-FOCUS.x, -FOCUS.y);
 
-    drawScene(c, b.sc, t);
+    const st = staging(b, lt, tl.beats);
+    this.catX = st.x;
+    // Changement de pièce : le décor glisse dans le sens de la marche
+    if (st.newRoom && st.roomK < 1) { c.save(); c.translate(-st.inDir * 380 * (1 - st.roomK), 0); drawScene(c, b.sc, t); c.restore(); }
+    else drawScene(c, b.sc, t);
     if (b.m === 'rayons' || ((b.e === 'choque' || b.e === 'panique') && lt < 0.9)) this.rays(c, t, b.m === 'rayons' ? 1 : 1 - lt / 0.9);
     // Ombre au sol
-    c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(CAT.x + 30, CAT.y + 10, 300, 46, 0, 0, TAU); c.fill();
-    drawCat(c, { ...CAT, fur: project.fur, emo: b.e, acc: project.acc, t, talk, local: lt, look: Math.sin(t * 0.7) });
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(st.x + 30, CAT.y + 10, st.walk != null ? 260 : 300, 46, 0, 0, TAU); c.fill();
+    drawCat(c, { ...CAT, x: st.x, fur: project.fur, emo: b.e, acc: project.acc, t, talk, local: lt, look: Math.sin(t * 0.7), walk: st.walk, dir: st.dir });
     this.worldMemes(c, b, lt, t);
     c.restore();
 
@@ -149,7 +186,7 @@ export class Renderer {
     const m = b.m;
     if (m === 'cercle_rouge' && lt > 0.12) {
       const k = easeBack((lt - 0.12) / 0.25);
-      c.save(); c.strokeStyle = '#FF1E1E'; c.lineWidth = 18; c.beginPath(); c.ellipse(FOCUS.x, FOCUS.y - 20, 300 * k, 270 * k, 0, 0, TAU); c.stroke();
+      c.save(); c.strokeStyle = '#FF1E1E'; c.lineWidth = 18; c.beginPath(); c.ellipse(this.catX ?? FOCUS.x, FOCUS.y - 20, 300 * k, 270 * k, 0, 0, TAU); c.stroke();
       const a = clamp((lt - 0.25) / 0.2); if (a > 0) {
         c.globalAlpha = a; c.lineWidth = 22; c.beginPath(); c.moveTo(1010, 520); c.lineTo(830, 790); c.stroke();
         c.fillStyle = '#FF1E1E'; c.beginPath(); c.moveTo(800, 840); c.lineTo(790, 740); c.lineTo(880, 790); c.closePath(); c.fill();
@@ -159,13 +196,13 @@ export class Renderer {
     if (m === 'lunettes') {
       const y = -400 + (FOCUS.y - 10 + 400) * easeOut(lt / 0.55);
       const px = 26, rows = ['1111111111111111', '1111111111111111', '0112211001122110', '0111111001111110', '0011110000111100'];
-      c.save(); c.translate(FOCUS.x - 8 * px, y - 2 * px);
+      c.save(); c.translate((this.catX ?? FOCUS.x) - 8 * px, y - 2 * px);
       rows.forEach((r, yi) => [...r].forEach((ch, xi) => { if (ch === '0') return; c.fillStyle = ch === '2' ? '#FFFFFF' : '#000000'; c.fillRect(xi * px, yi * px, px + 1, px + 1); }));
       c.restore();
     }
     if (m === 'censure') {
       const j = Math.sin(t * 30) * 4;
-      c.save(); c.translate(FOCUS.x + j, CAT.y - 170); c.rotate(-0.04); c.fillStyle = '#000'; c.fillRect(-330, -80, 660, 160);
+      c.save(); c.translate((this.catX ?? FOCUS.x) + j, CAT.y - 170); c.rotate(-0.04); c.fillStyle = '#000'; c.fillRect(-330, -80, 660, 160);
       outlined(c, 'CENSURÉ', 0, 4, 96, '#FFFFFF', { stroke: '#000', shadow: false }); c.restore();
     }
     if (m === 'coeurs') {

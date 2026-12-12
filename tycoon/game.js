@@ -619,7 +619,17 @@ function render(t) {
   if (pr) { if (t - pr.emoT > 2.2) { pr.emo = pick(EMO_CYCLE); pr.emoT = t; } emo = pr.emo; talk = Math.abs(Math.sin(t * 11)) * (Math.sin(t * 1.3) > -0.3 ? 1 : 0); }
   else if (rd) emo = 'fier';
   else if (publishedFx && publishedFx.t < 3) emo = publishedFx.viral ? 'choque' : 'rire';
-  drawCat(c, { x: 540, y: 1560, s: 1.05, fur: sc.fur, emo, acc: catAccWithSkin(sc), t, local: pr ? t - pr.emoT : 1, talk, look: Math.sin(t * 0.7) * 0.5 });
+  // Pendant le tournage, la vedette se déplace d'un point à l'autre du plateau
+  let cx0 = 540, walk = null, dir = 1;
+  if (pr) {
+    const spots = [540, 360, 720, 460, 640]; const cyc = 3.6, wt = 1.1;
+    const n = Math.floor(t / cyc), lt = t - n * cyc;
+    const a = spots[n % spots.length], b2 = spots[(n + 1) % spots.length];
+    if (lt < wt) { const k = lt / wt; const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; cx0 = a + (b2 - a) * e; walk = Math.abs(cx0 - a) / 120; dir = b2 > a ? 1 : -1; }
+    else cx0 = b2;
+  }
+  c.fillStyle = 'rgba(0,0,0,0.2)'; c.beginPath(); c.ellipse(cx0 + 25, 1570, 280, 42, 0, 0, TAU); c.fill();
+  drawCat(c, { x: cx0, y: 1560, s: 1.05, fur: sc.fur, emo, acc: catAccWithSkin(sc), t, local: pr ? t - pr.emoT : 1, talk, look: Math.sin(t * 0.7) * 0.5, walk, dir });
 
   drawEffect(c, t, S.effect);
 

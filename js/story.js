@@ -124,6 +124,8 @@ export function generateLocal(opts) {
   push('twist', pickR(rng, src.twist), scenes[scenes.length - 1]);
   push('cta', { s: 'chat', t: pickR(rng, CTAS), e: 'malicieux', fx: 'pop', cam: 'rebond' }, scenes[scenes.length - 1]);
 
+  spreadRooms(beats);
+
   // Mode viral : une réplique longue devient deux plans (plus de coupes, rythme plus rapide)
   if (viral) {
     for (let i = beats.length - 1; i > 0; i--) {
@@ -138,6 +140,25 @@ export function generateLocal(opts) {
     acc: { ...persona.acc, ...(concept ? concept.acc : {}) },
     beats, ...meta, seed,
   };
+}
+
+/* ---------- Pièces : le chat se déplace dans au moins 3 pièces ---------- */
+const HOUSE = ['salon', 'cuisine', 'chambre', 'bureau', 'salle_sport'];
+function spreadRooms(beats) {
+  const used = new Set(beats.map(b => b.sc));
+  if (used.size >= 3 || beats.length < 5) return;
+  const free = HOUSE.filter(r => !used.has(r));
+  const esc = beats.map((b, i) => [b, i]).filter(([b]) => b.role === 'escalade');
+  if (!esc.length || !free.length) return;
+  // 1re moitié de l'escalade dans une nouvelle pièce, et la mise en place passe aussi par une autre pièce si besoin
+  const r1 = free[Math.floor(Math.random() * free.length)];
+  esc.slice(0, Math.max(1, Math.ceil(esc.length / 2))).forEach(([b]) => { b.sc = r1; });
+  if (new Set(beats.map(b => b.sc)).size < 3) {
+    const r2 = free.find(r => r !== r1);
+    const setup = beats.filter(b => b.role === 'setup');
+    if (r2 && setup.length > 1) setup[setup.length - 1].sc = r2;
+    else if (r2 && esc.length > 2) esc[esc.length - 1][0].sc = r2;
+  }
 }
 
 /* ---------- Décoration automatique (sons, mèmes, caméra) ---------- */
