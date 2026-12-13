@@ -8,7 +8,10 @@ import { drawCat, heart, star } from '../js/cat.js';
 import { drawScene, setSceneScale, W, H, SCENE_TEXT } from '../js/scenes.js';
 import { audio } from '../js/audio.js';
 import { CONCEPTS, SCENES as SCENE_LABELS } from '../js/data.js';
+import { VideoPlayer, makeVideo, makeTimeline, setVideoLang } from './video.js';
+import { EXTRA_THEMES } from './scripts.js';
 
+setVideoLang(P.lang);
 if (P.lang === 'en') { SCENE_TEXT.tribunal = 'SUPREME COURT OF KIBBLE'; SCENE_TEXT.gym = 'NO NAP = NO GAINS'; }
 
 const $ = (s) => document.querySelector(s);
@@ -49,6 +52,14 @@ const CATS = [
   { id: 'superstar',  nom: L('Chat Superstar', 'Superstar Cat'), r: 'legendaire', fur: 'siamois', acc: { tete: 'couronne', visage: 'lunettes_soleil' }, emo: 'amour', bonus: { views: 1.0, quality: 0.2 } },
   { id: 'cosmique',   nom: L('Chat Cosmique', 'Cosmic Cat'), r: 'mythique', fur: 'noir', acc: { tete: 'casque_espace' }, emo: 'choque', bonus: { views: 1.5, coins: 1.0, quality: 0.3 } },
   { id: 'galactique', nom: L('Chat Galactique', 'Galactic Cat'), r: 'mythique', fur: 'calico', acc: { tete: 'cornes_cosmiques', cou: 'chaine_or' }, emo: 'malicieux', bonus: { views: 1.2, speed: 0.25, coins: 1.2 } },
+  { id: 'caramel',    nom: 'Caramel', r: 'commun', fur: 'roux', acc: { cou: 'noeud_pap' }, emo: 'rire', bonus: { views: 0.08, coins: 0.05 } },
+  { id: 'flocon',     nom: L('Flocon', 'Snowflake'), r: 'commun', fur: 'blanc', acc: { tete: 'bonnet' }, emo: 'amour', bonus: { speed: 0.05, quality: 0.05 } },
+  { id: 'detective',  nom: L('Chat Détective', 'Detective Cat'), r: 'rare', fur: 'tabby', acc: { visage: 'monocle', cou: 'cravate' }, emo: 'suspicieux', bonus: { quality: 0.22 } },
+  { id: 'gamer',      nom: L('Chat Gamer', 'Gamer Cat'), r: 'rare', fur: 'noir', acc: { visage: 'lunettes_rondes', tete: 'bandeau' }, emo: 'rire', bonus: { speed: 0.12, views: 0.1 } },
+  { id: 'magicien',   nom: L('Chat Magicien', 'Magician Cat'), r: 'epique', fur: 'siamois', acc: { tete: 'haut_de_forme', cou: 'noeud_pap' }, emo: 'malicieux', bonus: { views: 0.35, quality: 0.15 } },
+  { id: 'rockstar',   nom: L('Chat Rockstar', 'Rockstar Cat'), r: 'epique', fur: 'calico', acc: { visage: 'lunettes_soleil', cou: 'chaine_or', tete: 'bandeau' }, emo: 'rire', bonus: { views: 0.55, coins: 0.1 } },
+  { id: 'empereur',   nom: L('Chat Empereur', 'Emperor Cat'), r: 'legendaire', fur: 'roux', acc: { tete: 'couronne', cou: 'echarpe' }, emo: 'fier', bonus: { coins: 0.9, views: 0.5 } },
+  { id: 'astral',     nom: L('Chat Astral', 'Astral Cat'), r: 'mythique', fur: 'siamois', acc: { tete: 'aureole', cou: 'chaine_or' }, emo: 'amour', bonus: { views: 1.3, quality: 0.4, coins: 0.8 } },
   // Chats d'événement
   { id: 'perenoel',   nom: L('Chat Père Noël', 'Santa Cat'), r: 'legendaire', fur: 'roux', acc: { tete: 'bonnet_noel', cou: 'noeud_pap' }, emo: 'rire', bonus: { views: 0.8, coins: 0.8 }, event: 'noel' },
   { id: 'sorcier',    nom: L('Chat Sorcier', 'Wizard Cat'), r: 'legendaire', fur: 'noir', acc: { tete: 'chapeau_sorciere' }, emo: 'malicieux', bonus: { views: 0.6, quality: 0.4 }, event: 'halloween' },
@@ -147,6 +158,15 @@ const BRANDS = L(
   [['🥫', 'Royal Meow Kibble'], ['🧴', 'FreshPaws Litter'], ['🪵', 'Deluxe Scratcher'], ['🍗', 'Gourmet Feast'], ['🪶', 'Feathers & Co'], ['🛏️', 'Cloud Basket'], ['🧶', 'Crazy Yarn'], ['🐟', 'Premium Tuna']]);
 
 const HYPE = [1, 1.3, 1.7];
+const MGS = {
+  shot: ['📸', L('Prise de vue', 'Photo shoot'), L('Clique (ou Espace) quand le curseur est dans la zone verte. 3 photos !', 'Click (or press Space) when the cursor is in the green zone. 3 shots!')],
+  edit: ['🎬', L('Montage', 'Editing'), L('Touche les clips quand ils arrivent sur la ligne (ou touches ← ↓ →).', 'Tap the clips when they reach the line (or use ← ↓ →).')],
+  trend: ['🔥', L('Tendance', 'Trending'), L('Attrape les bons hashtags 💖, évite les mauvais ☠️ !', 'Catch the good hashtags 💖, avoid the bad ones ☠️!')],
+  casting: ['🃏', 'Casting', L('Retrouve les paires de chats. Le plus vite possible !', 'Match the pairs of cats. As fast as you can!')],
+  likes: ['👍', 'Likes', L('Déplace le téléphone pour attraper les likes, évite les 👎 (souris, doigt ou ← →).', 'Move the phone to catch the likes, avoid the 👎 (mouse, finger or ← →).')],
+};
+const COMMENTS = L(['😂😂😂', 'MDR', 'Mon chat fait pareil', 'PARTIE 2 !!', 'Je suis mort 💀', 'Le meilleur chat du monde', 'Abonné direct', '😹😹', 'Il a pas tort', 'Encore !', 'J’ai pleuré de rire', 'Ce chat est un génie'],
+  ['😂😂😂', 'LMAO', 'My cat does the same', 'PART 2!!', 'I’m dead 💀', 'Best cat ever', 'Subscribed instantly', '😹😹', 'He’s not wrong', 'More!', 'I cried laughing', 'This cat is a genius']);
 const EMO_CYCLE = ['malicieux', 'choque', 'rire', 'fier', 'gourmand', 'panique', 'amour', 'suspicieux', 'colere'];
 const MAX_OFFLINE = 2 * 3600;
 
@@ -173,7 +193,8 @@ const BASE_THEMES = CONCEPTS.map(c => ({
   id: c.id, emoji: c.emoji, decor: c.scenes.find(x => x !== 'salon') || c.scenes[0],
   titre: P.lang === 'en' && EN_THEMES[c.id] ? EN_THEMES[c.id][0] : c.titre,
   hooks: P.lang === 'en' ? (EN_THEMES[c.id] ? EN_THEMES[c.id][1] : [c.titre]) : c.hooks,
-})).filter(t => P.lang === 'fr' || EN_THEMES[t.id]);
+})).filter(t => P.lang === 'fr' || EN_THEMES[t.id])
+  .concat(EXTRA_THEMES.map(x => ({ id: x.id, emoji: x.emoji, decor: x.decor, titre: x[P.lang].titre, hooks: x[P.lang].hooks })));
 
 /* =====================================================================
    ÉTAT & SAUVEGARDE
@@ -194,12 +215,14 @@ function freshState() {
     sponsor: null, offers: [], offersAt: 0,
     guest: null, guestCd: 0,
     lastSeen: now(), sound: true, tuto: 0,
-    stats: { viral: 0, minigames: 0, chests: 0, bestViews: 0 },
+    stats: { viral: 0, minigames: 0, chests: 0, bestViews: 0, maxSubs: 0, played: 0 },
+    daily: { last: null, streak: 0 }, ach: {}, season: 0, stars: 0, autoplay: true,
   };
 }
 let S;
 try { S = Object.assign(freshState(), JSON.parse(load(SAVE_KEY) || 'null') || {}); } catch (e) { S = freshState(); }
 const langChanged = S.lang && S.lang !== P.lang; S.lang = P.lang;
+S.stats = { ...freshState().stats, ...S.stats }; S.daily = S.daily || { last: null, streak: 0 }; S.ach = S.ach || {};
 function save() { if (noSave) return; S.lastSeen = now(); store(SAVE_KEY, JSON.stringify(S)); }
 
 /* =====================================================================
@@ -244,6 +267,7 @@ function bonuses() {
   b.views += 0.12 * S.up.micro + 0.05 * S.up.lumiere;
   if (S.sponsor) b.coins += 0.3;
   b.speed = Math.min(0.6, b.speed);
+  b.pm = 1 + 0.1 * (S.stars || 0);
   return b;
 }
 const reach = () => S.platforms.reduce((a, id) => a + (PLATFORMS.find(p => p.id === id)?.reach || 0), 0);
@@ -252,7 +276,7 @@ const prodDuration = (b = bonuses()) => Math.max(3, 18 * Math.pow(0.9, S.up.mont
 const starsOf = (q) => clamp(Math.floor(1 + Math.log(q) / Math.log(1.6)), 1, 5);
 function passiveRate() {
   const b = bonuses();
-  const v = S.subs * 0.01 * (1 + b.views) * reach();
+  const v = S.subs * 0.01 * (1 + b.views) * reach() * b.pm;
   return { views: v, coins: v * 0.2 * (1 + b.coins), subs: 0 };
 }
 const upCost = (k) => Math.ceil(UPGRADES[k].base * Math.pow(UPGRADES[k].grow, S.up[k]));
@@ -262,7 +286,7 @@ function tierName(k) {
   let n = u.tiers[0][1]; for (const [lv, nm] of u.tiers) if (l >= lv) n = nm; return n;
 }
 const rankName = () => { let r = RANKS[0][1]; for (const [s, n] of RANKS) if (S.subs >= s) r = n; return r; };
-const incomeRef = () => Math.max(25, (60 + S.subs * 0.5) * 0.2 * Math.pow(baseQuality(), 0.85) * reach() * (1 + bonuses().views) * (1 + bonuses().coins));
+const incomeRef = () => { const b = bonuses(); return Math.max(25, (60 + S.subs * 0.5) * 0.2 * Math.pow(baseQuality(b), 0.85) * reach() * (1 + b.views) * (1 + b.coins) * b.pm * b.pm); };
 
 /* =====================================================================
    SON
@@ -300,7 +324,8 @@ function startProduction() {
   if (S.prod || S.ready) return;
   const t = S.trends[S.sel]; if (!t) return;
   const decorMatch = S.decors.includes(t.decor);
-  S.prod = { theme: t, decor: decorMatch ? t.decor : (S.decors[S.decors.length - 1] || 'salon'), decorMatch, p: 0, dur: S.videosMade === 0 ? 8 : prodDuration(), games: {}, mult: 1, emo: 'malicieux', emoT: 0 };
+  S.prod = { theme: t, decor: decorMatch ? t.decor : (S.decors[S.decors.length - 1] || 'salon'), decorMatch, p: 0, dur: S.videosMade === 0 ? 8 : prodDuration(), games: {}, mgs: S.videosMade === 0 ? ['shot', 'likes', 'trend'] : Object.keys(MGS).sort(() => Math.random() - 0.5).slice(0, 3), mult: 1, emo: 'malicieux', emoT: 0 };
+  player.stop();
   sfx('roulement');
   if (S.tuto === 0) S.tuto = 1;
   dirtyActions();
@@ -320,13 +345,15 @@ function publish() {
   const r = S.ready; if (!r) return;
   const b = bonuses();
   let views = (60 + S.subs * 0.5) * Math.pow(r.q, 0.85) * reach() * (1 + b.views) * HYPE[r.theme.hype || 0]
-    * (r.decorMatch ? 1.5 : 1) * (r.theme.event ? 1.25 : 1) * rand(0.85, 1.2);
+    * (r.decorMatch ? 1.5 : 1) * (r.theme.event ? 1.25 : 1) * rand(0.85, 1.2) * b.pm;
   const viralChance = 0.04 + 0.01 * S.effects.length + 0.02 * (r.theme.hype || 0) + (r.stars >= 5 ? 0.03 : 0);
   const viral = Math.random() < viralChance;
   if (viral) views *= rand(4, 10);
   const vid = {
     id: 'v' + now().toString(36), titre: r.theme.titre, emoji: r.theme.emoji, total: views, got: 0, t: 0,
-    dur: viral ? 45 : 28, viral, stars: r.stars, cpv: 0.2 * (1 + b.coins), spv: 0.05 * (0.8 + 0.1 * r.stars) / Math.pow(1 + S.subs / 100, 0.9), doubled: false,
+    seed: (Math.random() * 1e9) | 0, theme: { id: r.theme.id, titre: r.theme.titre, emoji: r.theme.emoji, decor: r.theme.decor, hook: r.theme.hook, event: r.theme.event }, decor: r.decor,
+    look: { nom: starCat().nom, fur: starCat().fur, acc: catAccWithSkin(starCat()) },
+    dur: viral ? 45 : 28, viral, stars: r.stars, cpv: 0.2 * (1 + b.coins) * b.pm, spv: 0.05 * (0.8 + 0.1 * r.stars) / Math.pow(1 + S.subs / 100, 0.9), doubled: false,
   };
   S.videos.unshift(vid); S.videos = S.videos.slice(0, 25);
   S.ready = null; S.videosMade++;
@@ -340,6 +367,7 @@ function publish() {
   if (S.videosMade % 5 === 0) { addChest(S.videosMade % 15 === 0 ? 'argent' : 'bronze'); toast(L('🎁 Bonus : un coffre pour tes 5 vidéos !', '🎁 Bonus: a chest for your 5 videos!'), 'gold'); }
   if (S.videosMade % 4 === 0) setTimeout(midgame, 1500);
   if (S.tuto === 2) S.tuto = 3;
+  if (S.autoplay !== false) setTimeout(() => playVideo(vid), 350);
   rollTrends();
   dirtyActions(); dirtyTab();
 }
@@ -465,6 +493,89 @@ function completeSponsor() {
 }
 
 /* =====================================================================
+   RÉCOMPENSE QUOTIDIENNE · SUCCÈS · NOUVELLE SAISON
+   ===================================================================== */
+const DAILY = [{ coins: 5 }, { coins: 8 }, { chest: 'argent' }, { coins: 15 }, { chest: 'argent', coins: 10 }, { coins: 25 }, { chest: 'or', coins: 20 }];
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function dailyPending() { return S.daily.last !== dayKey(); }
+function dailyNextStreak() {
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return S.daily.last === dayKey(y) ? (S.daily.streak % 7) + 1 : 1;
+}
+function showDaily() {
+  if (!dailyPending()) return;
+  const day = dailyNextStreak(); const inc = incomeRef();
+  const cell = (r, i) => `<div class="reward ${i + 1 === day ? 'today' : i + 1 < day ? 'past' : ''}"><small>${L('Jour', 'Day')} ${i + 1}</small><div class="e">${r.chest ? (r.chest === 'or' ? '🥇' : '🥈') : '🪙'}</div><b>${r.coins ? fmt(inc * r.coins) : ''}${r.chest && r.coins ? ' +' : ''}${r.chest ? ' 🎁' : ''}</b></div>`;
+  openModal(`<h2>${L('🎁 Cadeau du jour', '🎁 Daily gift')}</h2><p>${L('Reviens chaque jour : les cadeaux grossissent jusqu’au 7e jour !', 'Come back every day: gifts get bigger until day 7!')}</p>
+    <div class="reveal daily">${DAILY.map(cell).join('')}</div><button class="btn go big full" id="claimDaily">${L('Récupérer', 'Claim')}</button>`);
+  $('#claimDaily').onclick = () => {
+    const r = DAILY[day - 1];
+    if (r.coins) S.coins += inc * r.coins;
+    if (r.chest) addChest(r.chest);
+    S.daily = { last: dayKey(), streak: day };
+    sfx('fanfare'); toast(L(`🎁 Jour ${day} récupéré !`, `🎁 Day ${day} claimed!`), 'gold');
+    closeModal(); save(); dirtyTab();
+  };
+}
+
+const owned = () => Object.keys(S.cats).length;
+const ACH = [
+  ['v1', '🎬', L('Première vidéo', 'First video'), () => S.videosMade >= 1, { coins: 3 }],
+  ['v25', '📼', L('25 vidéos publiées', '25 videos posted'), () => S.videosMade >= 25, { chest: 'argent' }],
+  ['v100', '🎞️', L('100 vidéos publiées', '100 videos posted'), () => S.videosMade >= 100, { chest: 'or' }],
+  ['v500', '🏭', L('500 vidéos publiées', '500 videos posted'), () => S.videosMade >= 500, { chest: 'or' }],
+  ['s100', '👥', L('100 abonnés', '100 subscribers'), () => S.stats.maxSubs >= 100, { coins: 6 }],
+  ['s1k', '⭐', L('1 000 abonnés', '1,000 subscribers'), () => S.stats.maxSubs >= 1000, { chest: 'argent' }],
+  ['s10k', '🔥', L('10 000 abonnés', '10,000 subscribers'), () => S.stats.maxSubs >= 1e4, { chest: 'argent' }],
+  ['s100k', '💎', L('100 000 abonnés', '100,000 subscribers'), () => S.stats.maxSubs >= 1e5, { chest: 'or' }],
+  ['s1m', '👑', L('1 million d’abonnés', '1 million subscribers'), () => S.stats.maxSubs >= 1e6, { chest: 'or' }],
+  ['s10m', '🌌', L('10 millions d’abonnés', '10 million subscribers'), () => S.stats.maxSubs >= 1e7, { chest: 'or' }],
+  ['vir1', '🚀', L('Première vidéo virale', 'First viral video'), () => S.stats.viral >= 1, { chest: 'bronze' }],
+  ['vir10', '🌋', L('10 vidéos virales', '10 viral videos'), () => S.stats.viral >= 10, { chest: 'or' }],
+  ['c5', '🐱', L('5 chats collectionnés', '5 cats collected'), () => owned() >= 5, { coins: 8 }],
+  ['c12', '😺', L('12 chats collectionnés', '12 cats collected'), () => owned() >= 12, { chest: 'argent' }],
+  ['c20', '😸', L('20 chats collectionnés', '20 cats collected'), () => owned() >= 20, { chest: 'or' }],
+  ['leg', '🌟', L('Un chat Légendaire', 'A Legendary cat'), () => Object.keys(S.cats).some(id => CAT[id] && CAT[id].r === 'legendaire'), { coins: 10 }],
+  ['myth', '🦄', L('Un chat Mythique', 'A Mythic cat'), () => Object.keys(S.cats).some(id => CAT[id] && CAT[id].r === 'mythique'), { chest: 'or' }],
+  ['mg10', '🎮', L('10 mini-jeux joués', '10 mini-games played'), () => S.stats.minigames >= 10, { coins: 8 }],
+  ['mg100', '🕹️', L('100 mini-jeux joués', '100 mini-games played'), () => S.stats.minigames >= 100, { chest: 'or' }],
+  ['ch10', '🎁', L('10 coffres ouverts', '10 chests opened'), () => S.stats.chests >= 10, { chest: 'argent' }],
+  ['st2', '🏢', L('Studio pro', 'Pro studio'), () => S.studio >= 2, { coins: 10 }],
+  ['st4', '🏙️', L('Siège mondial', 'World headquarters'), () => S.studio >= 4, { chest: 'or' }],
+  ['pl5', '🌍', L('Toutes les plateformes', 'Every platform'), () => S.platforms.length >= PLATFORMS.length, { chest: 'or' }],
+  ['d7', '📅', L('7 jours d’affilée', '7 days in a row'), () => S.daily.streak >= 7, { chest: 'or' }],
+  ['p1', '🌠', L('Première nouvelle saison', 'First new season'), () => S.season >= 1, { chest: 'or' }],
+];
+const achReady = () => ACH.filter(([id, , , test]) => !S.ach[id] && test());
+function claimAch(id) {
+  const a = ACH.find(x => x[0] === id); if (!a || S.ach[id] || !a[3]()) return;
+  S.ach[id] = 1; const r = a[4];
+  if (r.coins) { const n = incomeRef() * r.coins; S.coins += n; toast(`🏆 ${a[2]} : +${fmt(n)} 🪙`, 'gold'); sfx('cash'); }
+  if (r.chest) { addChest(r.chest); toast(`🏆 ${a[2]} : +1 ${CHESTS[r.chest].nom}`, 'gold'); sfx('fanfare'); }
+  dirtyTab(); updateBadges();
+}
+
+const SEASON_MIN = 1e6;
+const seasonGain = () => Math.floor(3 * Math.sqrt(S.subs / SEASON_MIN));
+function newSeason() {
+  const g = seasonGain(); if (g < 1) return;
+  openModal(`<h2>🌠 ${L('Nouvelle saison', 'New season')}</h2>
+    <p>${L(`Ta chaîne repart de zéro (pièces, abonnés, équipement, studio, plateformes, décors), mais tu gardes <b>tous tes chats</b>, effets, tenues et succès.`, `Your channel starts over (coins, subscribers, equipment, studio, platforms, sets), but you keep <b>all your cats</b>, effects, outfits and achievements.`)}</p>
+    <div class="reveal"><div class="reward r-legendaire"><div class="e">🌟</div><b>+${g}</b><small>${L('étoiles de célébrité', 'fame stars')}</small><small>${L(`+${g * 10} % de vues et de pièces pour toujours`, `+${g * 10}% views and coins forever`)}</small></div></div>
+    <div class="row"><button class="btn" data-close>${L('Plus tard', 'Later')}</button><button class="btn gold" id="doSeason">${L('Lancer la saison', 'Start the season')} ${S.season + 2}</button></div>`);
+  $('#doSeason').onclick = () => {
+    S.stars = (S.stars || 0) + g; S.season = (S.season || 0) + 1;
+    Object.assign(S, { coins: 40, subs: 0, up: { camera: 0, micro: 0, lumiere: 0, montage: 0 }, studio: 0, platforms: ['miaoutok'], decors: ['salon'], videos: [], prod: null, ready: null, sponsor: null, offers: [], offersAt: 0, missions: [] });
+    S.team = S.team.slice(0, 1);
+    while (S.missions.length < 3) S.missions.push(newMission());
+    rollTrends(); closeModal(); player.stop();
+    sfx('fanfare'); happytime(); spawn('up', 40);
+    toast(L(`🌠 Saison ${S.season + 1} : +${g} étoiles !`, `🌠 Season ${S.season + 1}: +${g} stars!`), 'gold');
+    dirtyTab(); dirtyActions(); save();
+  };
+}
+
+/* =====================================================================
    BOUCLE DE JEU
    ===================================================================== */
 let publishedFx = null;
@@ -491,6 +602,7 @@ function step(dt, passiveFactor = 1) {
 }
 function credit(views, cpv, spv) {
   S.views += views; S.coins += views * cpv * (S.sponsor ? 1.3 : 1); S.subs += views * spv;
+  if (S.subs > S.stats.maxSubs) S.stats.maxSubs = S.subs;
   progress('views', views);
 }
 
@@ -689,9 +801,44 @@ function frame(ts) {
   if (dt > 5) applyOffline(dt); else step(Math.min(dt, 0.5));
   T += Math.min(dt, 0.1);
   timers();
-  render(T);
+  if (!player.playing) render(T);
   requestAnimationFrame(frame);
 }
+
+/* ---------- Lecture des vidéos publiées dans le téléphone ---------- */
+const player = new VideoPlayer($('#vid'));
+let nextComment = 0;
+function playVideo(v) {
+  if (!v || !v.seed || !v.theme || S.prod) return;
+  const project = makeVideo({ theme: v.theme, lang: P.lang, nom: v.look.nom, fur: v.look.fur, acc: v.look.acc, seed: v.seed, stars: v.stars, decor: v.decor, owned: S.decors });
+  if (!project) return;
+  const tl = makeTimeline(project);
+  // La caméra achetée se voit : image plus ou moins nette, plus ou moins lumineuse
+  const sharp = clamp(0.42 + 0.06 * S.up.camera, 0.42, 1);
+  const vc = $('#vid'); vc.hidden = false;
+  vc.style.filter = `brightness(${(0.82 + 0.03 * Math.min(6, S.up.lumiere)).toFixed(2)}) saturate(${(0.85 + 0.03 * Math.min(5, S.up.lumiere)).toFixed(2)})`;
+  const ui = $('#vidui'); ui.hidden = false; $('#vcomments').innerHTML = '';
+  $('#vtitle').textContent = `${v.emoji} ${v.titre}`;
+  nextComment = 0.8;
+  player.play(project, tl, {
+    width: cv.width * sharp, sound: S.sound,
+    onFrame: (t, d) => {
+      $('#vbar').style.width = Math.min(100, t / d * 100) + '%';
+      $('#vviews').textContent = fmt(v.got); $('#vlikes').textContent = fmt(v.got * 0.09);
+      if (t > nextComment) { nextComment = t + rand(0.9, 1.8); addComment(); }
+    },
+    onEnd: endVideo, onStop: endVideo,
+  });
+  S.stats.played = (S.stats.played || 0) + 1;
+}
+function addComment() {
+  const box = $('#vcomments'); const el = document.createElement('div'); el.className = 'vcom';
+  el.innerHTML = `<b>@${pick(['miaou', 'chaton', 'felix', 'nala', 'simba', 'luna', 'oscar', 'pixel', 'mochi', 'tigrou'])}${Math.floor(rand(1, 99))}</b> ${pick(COMMENTS)}`;
+  box.appendChild(el); while (box.children.length > 3) box.firstChild.remove();
+}
+function endVideo() { $('#vid').hidden = true; $('#vidui').hidden = true; setSceneScale(scale); }
+$('#vskip').addEventListener('click', (e) => { e.stopPropagation(); player.stop(); });
+$('#vlike').addEventListener('click', (e) => { e.stopPropagation(); sfx('pop'); spawn('up', 2); e.currentTarget.classList.add('liked'); });
 
 /* =====================================================================
    INTERFACE
@@ -735,27 +882,28 @@ function renderHint() {
 function renderActions() {
   actDirty = false; renderHint();
   const el = $('#actions');
+  const set = (h) => { if (el._h !== h) { el.innerHTML = h; el._h = h; } };
   if (S.prod) {
     const g = S.prod.games;
     const mgb = (k, em, name) => `<button class="btn ${g[k] != null ? 'done' : ''}" data-act="mg" data-k="${k}" ${g[k] != null ? 'disabled' : ''}><b>${em}</b>${name}${g[k] != null ? ` ✓ ${Math.round(g[k] * 100)}%` : ''}</button>`;
-    el.innerHTML = `<div class="prod">
+    set(`<div class="prod">
       <div class="sectitle"><span>🎬 ${L('Tournage', 'Filming')} : ${S.prod.theme.titre}</span></div>
       <div class="bar"><i data-live="prodbar"></i></div>
       <div class="sectitle"><span>${L('Au lieu d’attendre…', 'Instead of waiting…')}</span><span data-live="prodtime"></span></div>
-      <div class="mg ${S.tuto === 1 ? 'pulse-soft' : ''}">${mgb('shot', '📸', L('Prise de vue', 'Photo shoot'))}${mgb('edit', '🎬', L('Montage', 'Editing'))}${mgb('trend', '🔥', L('Tendance', 'Trending'))}</div>
+      <div class="mg ${S.tuto === 1 ? 'pulse-soft' : ''}">${(S.prod.mgs || ['shot', 'edit', 'trend']).map(k => mgb(k, MGS[k][0], MGS[k][1])).join('')}</div>
       <div class="sectitle"><span>${L('Qualité prévue', 'Expected quality')}</span><span class="stars" style="font-size:16px" data-live="prodstars"></span></div>
       ${adBtn(`<button class="btn ad full" data-act="ad-speed">${L('Terminer le montage maintenant', 'Finish editing now')}</button>`)}
-    </div>`;
+    </div>`);
   } else if (S.ready) {
     const r = S.ready;
-    el.innerHTML = `<div class="prod">
+    set(`<div class="prod">
       <div class="sectitle"><span>✅ ${r.theme.titre}</span></div>
       <div class="stars">${starsHtml(r.stars)}</div>
       <small style="color:var(--mute);text-align:center">${r.decorMatch ? L('🎯 Décor parfait : +50 % de vues · ', '🎯 Perfect set: +50% views · ') : ''}${HYPE[r.theme.hype || 0] > 1 ? `🔥 ${L('Tendance', 'Trend')} x${HYPE[r.theme.hype]} · ` : ''}${S.platforms.length} ${L('plateforme(s)', 'platform(s)')}</small>
       <button class="btn go big full ${S.tuto === 2 ? 'pulse' : ''}" data-act="publish">🚀 ${L('PUBLIER', 'POST IT')}</button>
-    </div>`;
+    </div>`);
   } else {
-    el.innerHTML = `<div class="sectitle"><span>🔥 ${L('Tendances du moment', 'Trending now')}</span><span data-live="trendtime"></span></div>
+    set(`<div class="sectitle"><span>🔥 ${L('Tendances du moment', 'Trending now')}</span><span data-live="trendtime"></span></div>
       <div class="trends">${S.trends.map((t, i) => {
         const ok = S.decors.includes(t.decor);
         return `<button class="trend ${i === S.sel ? 'sel' : ''} ${t.event ? 'event' : ''}" data-act="sel" data-i="${i}">
@@ -763,13 +911,14 @@ function renderActions() {
           <span><b>${t.titre}</b><small>${DECOR[t.decor]?.label || t.decor} ${ok ? `✅ +50${PCT}` : '🔒'}${t.event ? ` · ${EVENTS[EVENT].emoji} ${L('événement', 'event')}` : ''}</small></span>
           <span class="hype">${'🔥'.repeat((t.hype || 0) + 1)}</span></button>`;
       }).join('')}</div>
-      <button class="btn primary big full ${S.tuto === 0 ? 'pulse' : ''}" data-act="shoot">🎬 ${L('TOURNER', 'FILM IT')} (${fmtTime(S.videosMade === 0 ? 8 : Math.ceil(prodDuration()))})</button>`;
+      <button class="btn primary big full ${S.tuto === 0 ? 'pulse' : ''}" data-act="shoot">🎬 ${L('TOURNER', 'FILM IT')} (${fmtTime(S.videosMade === 0 ? 8 : Math.ceil(prodDuration()))})</button>`);
   }
 }
 
 function updateBadges() {
-  const bc = $('#bChests'); bc.hidden = !S.chests.length; bc.textContent = S.chests.length;
-  const done = S.missions.filter(m => m.prog >= m.target).length;
+  const nc = S.chests.length + (dailyPending() ? 1 : 0);
+  const bc = $('#bChests'); bc.hidden = !nc; bc.textContent = nc;
+  const done = S.missions.filter(m => m.prog >= m.target).length + achReady().length;
   const bm = $('#bMissions'); bm.hidden = !done; bm.textContent = done;
 }
 
@@ -781,6 +930,9 @@ function renderTab() {
   let html = '';
   if (tab === 'studio') {
     html += `<h2>🎬 ${L('Ton studio', 'Your studio')}</h2><p class="lead">${STUDIOS[S.studio].nom} · ${L('Qualité de base', 'Base quality')} <span class="stars" style="font-size:14px">${starsHtml(starsOf(baseQuality(b)))}</span> · ${L('Tournage', 'Filming')} ${fmtTime(Math.ceil(prodDuration(b)))}</p>`;
+    if (S.stars) html += `<div class="bonusline">🌟 ${L(`Saison ${S.season + 1} · ${S.stars} étoiles : +${S.stars * 10} % de vues et de pièces`, `Season ${S.season + 1} · ${S.stars} stars: +${S.stars * 10}% views and coins`)}</div>`;
+    if (S.subs >= SEASON_MIN) html += `<div class="card" style="border-color:var(--yellow)"><div class="ic">🌠</div><div><b>${L('Nouvelle saison disponible', 'New season available')}</b><small>${L(`Recommence avec +${seasonGain()} étoiles (bonus permanent)`, `Start over with +${seasonGain()} stars (permanent bonus)`)}</small></div><button class="btn gold small" data-act="season">${L('Voir', 'View')}</button></div>`;
+    else html += `<div class="card locked"><div class="ic">🌠</div><div><b>${L('Nouvelle saison', 'New season')}</b><small>${L(`À 1 million d’abonnés : recommence avec un bonus permanent (${fmt(S.subs)} / 1M)`, `At 1 million subscribers: start over with a permanent bonus (${fmt(S.subs)} / 1M)`)}</small></div><span></span></div>`;
     html += `<h3>${L('Équipement', 'Equipment')}</h3><div class="cards">`;
     for (const k in UPGRADES) {
       const u = UPGRADES[k]; const l = S.up[k]; const max = l >= u.max; const cost = upCost(k);
@@ -837,6 +989,7 @@ function renderTab() {
     html += `</div>`;
   } else if (tab === 'coffres') {
     html += `<h2>🎁 ${L('Coffres', 'Chests')}</h2><p class="lead">${L('Un coffre gratuit arrive toutes les 3 à 5 minutes. Tu en gagnes aussi en publiant et en remplissant des missions.', 'A free chest arrives every 3 to 5 minutes. You also earn chests by posting videos and completing missions.')}</p>`;
+    if (dailyPending()) html += `<button class="btn go full pulse" data-act="daily" style="margin-bottom:10px">🎁 ${L('Cadeau du jour à récupérer', 'Daily gift to claim')}</button>`;
     html += `<div class="chestbig"><div class="timerbox"><div>${L('Prochain coffre gratuit dans', 'Next free chest in')}</div><div class="t" data-live="chest"></div>
       ${adBtn(`<button class="btn ad" data-act="ad-chest" ${S.chests.length >= 8 ? 'disabled' : ''}>${L('Ouvrir un coffre immédiatement', 'Open a chest now')}</button>`)}</div>`;
     html += S.chests.length ? `<div class="chestrow">${S.chests.map((c, i) => `<button class="chest ${c.type}" data-act="open" data-i="${i}"><span class="e">${c.type === 'event' ? EVENTS[EVENT]?.emoji || '🎁' : CHESTS[c.type].emoji}</span>${CHESTS[c.type].nom}<span class="btn small primary">${L('Ouvrir', 'Open')}</span></button>`).join('')}</div>` : `<p class="lead" style="text-align:center">${L('Aucun coffre en attente.', 'No chests waiting.')}</p>`;
@@ -849,12 +1002,13 @@ function renderTab() {
   } else if (tab === 'videos') {
     const pr = passiveRate();
     html += `<h2>📺 ${L('Tes vidéos', 'Your videos')}</h2><p class="lead">${L('Les vues arrivent en direct après la publication. Tes anciennes vidéos rapportent aussi en continu :', 'Views roll in live after posting. Your older videos keep earning too:')} <b style="color:var(--green)">${fmt(pr.views * 60)} ${BONUS_TXT.views}/min · ${fmt(pr.coins * 60)} 🪙/min</b>.</p>`;
+    html += `<div class="row" style="margin-bottom:10px"><button class="btn small ${S.autoplay !== false ? 'primary' : ''}" data-act="autoplay">▶ ${L('Lecture auto après publication', 'Autoplay after posting')} : ${S.autoplay !== false ? L('oui', 'on') : L('non', 'off')}</button></div>`;
     html += `<div class="cards">`;
     if (!S.videos.length) html += `<p class="lead" style="text-align:center">${L('Aucune vidéo pour l’instant. Tourne ta première !', 'No videos yet. Film your first one!')}</p>`;
     for (const v of S.videos.slice(0, 15)) {
       html += `<div class="vid ${v.viral ? 'viral' : ''}"><div class="em">${v.emoji}</div><div><b>${v.titre}</b><small><span class="stars" style="font-size:12px">${starsHtml(v.stars)}</span>${v.viral ? ` · 🔥 ${L('VIRALE', 'VIRAL')}` : ''}${v.doubled ? ' · x2' : ''}</small>
         <div class="bar"><i data-live="vbar" data-id="${v.id}"></i></div></div>
-        <div><div class="views" data-live="vviews" data-id="${v.id}"></div>${!v.doubled ? adBtn(`<button class="btn ad small" data-act="ad-double" data-k="${v.id}">${L('x2 vues', 'x2 views')}</button>`) : ''}</div></div>`;
+        <div><div class="views" data-live="vviews" data-id="${v.id}"></div>${v.seed && !S.prod ? `<button class="btn small" data-act="play" data-k="${v.id}">▶ ${L('Voir', 'Watch')}</button>` : ''}${!v.doubled ? adBtn(`<button class="btn ad small" data-act="ad-double" data-k="${v.id}">${L('x2 vues', 'x2 views')}</button>`) : ''}</div></div>`;
     }
     html += `</div><h3>Records</h3><div class="cards"><div class="card"><div class="ic">🏆</div><div><b>${L('Meilleure vidéo', 'Best video')} : ${fmt(S.stats.bestViews)} ${BONUS_TXT.views}</b><small>${L(`${S.videosMade} vidéos publiées · ${S.stats.viral} virales · ${S.stats.minigames} mini-jeux joués`, `${S.videosMade} videos posted · ${S.stats.viral} viral · ${S.stats.minigames} mini-games played`)}</small></div><span></span></div></div>`;
   } else if (tab === 'missions') {
@@ -868,6 +1022,14 @@ function renderTab() {
         ${done ? `<button class="btn go small" data-act="claim" data-i="${i}">${L('Récupérer', 'Claim')}</button>` : `<span class="lvl" data-live="mprog" data-i="${i}"></span>`}</div>`;
     });
     html += `</div><p class="lead" style="margin-top:12px">${L(`${S.missionsDone} mission(s) accomplie(s).`, `${S.missionsDone} mission(s) completed.`)}</p>`;
+    const done = ACH.filter(a => S.ach[a[0]]).length;
+    html += `<h3>🏆 ${L('Succès', 'Achievements')} (${done}/${ACH.length})</h3><div class="achgrid">`;
+    for (const [id, em, txt, test, rw] of ACH) {
+      const got = S.ach[id], ready = !got && test();
+      html += `<div class="ach ${got ? 'got' : ready ? 'ready' : ''}"><span class="e">${em}</span><b>${txt}</b><small>${rw.coins ? `🪙 ${fmt(incomeRef() * rw.coins)}` : `🎁 ${CHESTS[rw.chest].nom}`}</small>
+        ${ready ? `<button class="btn go small" data-act="ach" data-k="${id}">${L('Récupérer', 'Claim')}</button>` : got ? '<small>✅</small>' : ''}</div>`;
+    }
+    html += `</div>`;
   } else if (tab === 'sponsors') {
     html += `<h2>🤝 Sponsors</h2>`;
     if (S.studio < 2) {
@@ -885,7 +1047,8 @@ function renderTab() {
       }
     }
   }
-  el.innerHTML = html;
+  if (el._h === html) { updateLive(); return; }
+  el.innerHTML = html; el._h = html;
   el.querySelectorAll('canvas[data-cat]').forEach(c => catThumb(c, c.dataset.cat));
   updateLive();
 }
@@ -896,7 +1059,8 @@ function updateLive() {
   $('#sSubs').textContent = fmt(S.subs);
   $('#sViews').textContent = fmt(S.views);
   const pr = passiveRate(); $('#sRate').textContent = pr.coins > 0.05 ? `+${fmt(pr.coins * 60)}/min` : '';
-  $('#rank').textContent = rankName();
+  const nr = RANKS.find(([s0]) => s0 > S.subs);
+  $('#rank').textContent = `${S.stars ? `🌟${S.stars} · ` : ''}${rankName()}${nr ? ` → ${fmt(nr[0])}` : ''}`;
   document.querySelectorAll('[data-live]').forEach(el => {
     const k = el.dataset.live;
     switch (k) {
@@ -938,8 +1102,13 @@ document.addEventListener('click', async (e) => {
     case 'unteam': S.team = S.team.filter(x => x !== k); dirtyTab(); break;
     case 'open': openChest(i); break;
     case 'claim': claimMission(i); break;
+    case 'ach': claimAch(k); break;
+    case 'daily': showDaily(); break;
+    case 'season': newSeason(); break;
     case 'sign': acceptOffer(i); break;
     case 'lang': setLang(P.lang === 'fr' ? 'en' : 'fr'); break;
+    case 'play': { const v = S.videos.find(x => x.id === k); if (v) { playVideo(v); if (window.matchMedia('(orientation: portrait)').matches) document.querySelector('.phone').scrollIntoView({ behavior: 'smooth', block: 'center' }); } break; }
+    case 'autoplay': S.autoplay = S.autoplay === false; dirtyTab(); break;
     case 'ad-speed': if (S.prod && await Ads.rewarded()) { S.prod.p = S.prod.dur; toast(L('⚡ Montage terminé !', '⚡ Editing done!'), 'good'); } break;
     case 'ad-chest': if (S.chests.length < 8 && await Ads.rewarded()) { const ty = Math.random() < 0.35 ? 'or' : 'argent'; addChest(ty); openChest(S.chests.length - 1); } break;
     case 'ad-double': { const v = S.videos.find(x => x.id === k); if (v && !v.doubled && await Ads.rewarded()) { v.doubled = true; const extra = v.total; v.total *= 2; if (v.got >= extra - 1) { credit(extra, v.cpv, v.spv); v.got = v.total; } toast(`📈 ${L('Vues doublées', 'Views doubled')} : +${fmt(extra)} 👁`, 'gold'); sfx('fanfare'); dirtyTab(); } break; }
@@ -989,23 +1158,26 @@ function showChestOpening(type, rewards) {
    MINI-JEUX
    ===================================================================== */
 let mg = null;
-function mgStop() { if (mg) { mg.stop = true; window.removeEventListener('keydown', mg.onKey); mg = null; } }
+function mgStop() { if (mg) { mg.stop = true; window.removeEventListener('keydown', mg.onKey); window.removeEventListener('keyup', mg.onKeyUp); mg = null; } }
 
 function startMinigame(kind) {
   if (!S.prod || S.prod.games[kind] != null) return;
-  const titles = { shot: [L('📸 Prise de vue', '📸 Photo shoot'), L('Clique (ou Espace) quand le curseur est dans la zone verte. 3 photos !', 'Click (or press Space) when the cursor is in the green zone. 3 shots!')], edit: [L('🎬 Montage', '🎬 Editing'), L('Touche les clips quand ils arrivent sur la ligne (ou touches ← ↓ →).', 'Tap the clips when they reach the line (or use ← ↓ →).')], trend: [L('🔥 Tendance virale', '🔥 Viral trend'), L('Attrape les bons hashtags 💖, évite les mauvais ☠️ !', 'Catch the good hashtags 💖, avoid the bad ones ☠️!')] };
-  openModal(`<h2>${titles[kind][0]}</h2><p>${titles[kind][1]}</p><canvas class="mg" id="mgc" width="800" height="600"></canvas>
+  openModal(`<h2>${MGS[kind][0]} ${MGS[kind][1]}</h2><p>${MGS[kind][2]}</p><canvas class="mg" id="mgc" width="800" height="600"></canvas>
     <div class="row" style="margin-top:10px"><button class="btn" id="mgquit">${L('Abandonner', 'Give up')}</button></div>`, false);
   const canvas = $('#mgc'); const c = canvas.getContext('2d');
   mg = { kind, t: 0, stop: false, canvas, c, score: 0, done: false };
   $('#mgquit').onclick = () => endMinigame(0);
   const pos = (e) => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * 800 / r.width, (e.clientY - r.top) * 600 / r.height]; };
-  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mg && !mg.done) mg.tap(...pos(e)); });
-  mg.onKey = (e) => { if (!mg || mg.done) return; if (e.code === 'Space') { e.preventDefault(); mg.tap(-1, -1, 'space'); } const lane = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, KeyA: 0, KeyS: 1, KeyD: 2 }[e.code]; if (lane != null) { e.preventDefault(); mg.tap(-1, -1, 'lane' + lane); } };
+  canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); if (mg && !mg.done) { mg.tap(...pos(e)); if (mg.move) mg.move(...pos(e)); } });
+  canvas.addEventListener('pointermove', (e) => { if (mg && !mg.done && mg.move) mg.move(...pos(e)); });
+  mg.keys = {};
+  mg.onKeyUp = (e) => { if (mg) mg.keys[e.code] = false; };
+  window.addEventListener('keyup', mg.onKeyUp);
+  mg.onKey = (e) => { if (!mg || mg.done) return; mg.keys[e.code] = true; if (e.code === 'Space') { e.preventDefault(); mg.tap(-1, -1, 'space'); } const lane = { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, KeyA: 0, KeyS: 1, KeyD: 2 }[e.code]; if (lane != null) { e.preventDefault(); mg.tap(-1, -1, 'lane' + lane); } };
   window.addEventListener('keydown', mg.onKey);
-  ({ shot: mgShot, edit: mgEdit, trend: mgTrend })[kind](mg);
+  ({ shot: mgShot, edit: mgEdit, trend: mgTrend, casting: mgCasting, likes: mgLikes })[kind](mg);
   let last = performance.now();
-  const loop = (ts) => { if (!mg || mg.stop) return; const dt = Math.min(0.05, (ts - last) / 1000); last = ts; mg.t += dt; mg.update(dt); mg.draw(c); requestAnimationFrame(loop); };
+  const loop = (ts) => { if (!mg || mg.stop) return; const dt = Math.min(0.05, (ts - last) / 1000); last = ts; mg.t += dt; mg.update(dt); if (!mg || mg.stop) return; mg.draw(c); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
 function endMinigame(score) {
@@ -1024,7 +1196,7 @@ function endMinigame(score) {
     <div class="reveal"><div class="reward"><div class="e">⭐</div><b>+${Math.round(score * 50)}${PCT}</b><small>${BONUS_TXT.quality}</small></div><div class="reward"><div class="e">⏩</div><b>−${Math.round((0.25 + 0.35 * score) * 100)}${PCT}</b><small>${L('temps restant', 'time left')}</small></div></div>
     <button class="btn primary big full" data-close>${L('Continuer', 'Continue')}</button>`;
   $('#modal').dataset.closable = '1';
-  window.removeEventListener('keydown', mg.onKey); mg.stop = true; mg = null;
+  window.removeEventListener('keydown', mg.onKey); window.removeEventListener('keyup', mg.onKeyUp); mg.stop = true; mg = null;
   dirtyActions();
 }
 function mgBg(c, a = '#2A1A38', b = '#120C18') { const g = c.createLinearGradient(0, 0, 0, 600); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 800, 600); }
@@ -1037,16 +1209,16 @@ function mgShot(m) {
   const newZone = () => { m.zone = rand(0.15, 0.75); m.zw = 0.14 - m.shots.length * 0.025; };
   newZone();
   m.tap = () => {
-    if (m.shots.length >= 3 || m.wait > 0) return;
+    if (m.shots.length >= 3 || performance.now() < m.waitUntil) return;
     const center = m.zone + m.zw / 2; const d = Math.abs(m.x - center);
     const sc2 = d < 0.02 ? 1 : d < m.zw / 2 ? 0.75 : d < m.zw ? 0.3 : 0;
     m.shots.push(sc2); m.flash = 1; m.emo = sc2 >= 1 ? 'choque' : sc2 >= 0.75 ? 'rire' : sc2 > 0 ? 'malicieux' : 'colere';
     sfx(sc2 >= 0.75 ? 'ding' : sc2 > 0 ? 'pop' : 'scratch');
-    m.wait = 0.6; m.speed += 0.35;
+    m.wait = 0.6; m.waitUntil = performance.now() + 550; m.speed += 0.35;
     if (m.shots.length >= 3) setTimeout(() => endMinigame(m.shots.reduce((a, b) => a + b, 0) / 3), 900); else setTimeout(newZone, 500);
   };
-  m.wait = 0;
-  m.update = (dt) => { if (m.wait > 0) { m.wait -= dt; return; } m.x += m.dir * m.speed * dt; if (m.x > 1) { m.x = 1; m.dir = -1; } if (m.x < 0) { m.x = 0; m.dir = 1; } m.flash = Math.max(0, m.flash - dt * 2.5); };
+  m.wait = 0; m.waitUntil = 0;
+  m.update = (dt) => { if (m.wait > 0) { m.wait -= dt; if (performance.now() < m.waitUntil) return; m.wait = 0; } m.x += m.dir * m.speed * dt; if (m.x > 1) { m.x = 1; m.dir = -1; } if (m.x < 0) { m.x = 0; m.dir = 1; } m.flash = Math.max(0, m.flash - dt * 2.5); };
   m.draw = (c) => {
     c.save(); c.beginPath(); c.rect(0, 0, 800, 600); c.clip();
     c.save(); c.scale(800 / W, 800 / W); c.translate(0, -560); drawScene(c, S.prod?.decor || 'salon', m.t); c.restore();
@@ -1156,6 +1328,80 @@ function mgTrend(m) {
   };
 }
 
+/* 🃏 Casting : retrouver les paires de chats */
+function mgCasting(m) {
+  const pool = CATS.filter(c => !c.event).sort(() => Math.random() - 0.5).slice(0, 6);
+  const faces = pool.map(d => { const cn = document.createElement('canvas'); cn.width = 150; cn.height = 150; drawCat(cn.getContext('2d'), { x: 75, y: 205, s: 0.3, fur: d.fur, emo: d.emo, acc: d.acc, t: 0.4, local: 1 }); return cn; });
+  m.cards = [...pool.keys(), ...pool.keys()].sort(() => Math.random() - 0.5).map(k => ({ k, open: false, done: false, flip: 0 }));
+  m.sel = []; m.found = 0; m.wait = 0; m.limit = 30;
+  const COLS = 4, CW = 150, CH = 150, GX = (800 - COLS * CW - 3 * 16) / 2, GY = 70;
+  const at = (i) => [GX + (i % COLS) * (CW + 16), GY + Math.floor(i / COLS) * (CH + 14)];
+  m.tap = (x, y) => {
+    if (m.wait > 0 || x < 0) return;
+    const i = m.cards.findIndex((c, k) => { const [cx0, cy0] = at(k); return x >= cx0 && x <= cx0 + CW && y >= cy0 && y <= cy0 + CH; });
+    if (i < 0) return; const c = m.cards[i]; if (c.open || c.done) return;
+    c.open = true; m.sel.push(i); sfx('pop');
+    if (m.sel.length === 2) {
+      const [a, b] = m.sel.map(k => m.cards[k]);
+      if (a.k === b.k) { a.done = b.done = true; m.found++; m.sel = []; sfx('ding'); if (m.found === 6) setTimeout(() => endMinigame(0.55 + 0.45 * Math.max(0, 1 - m.t / m.limit)), 500); }
+      else { m.wait = 0.7; }
+    }
+  };
+  m.update = (dt) => {
+    m.cards.forEach(c => { c.flip += ((c.open || c.done ? 1 : 0) - c.flip) * Math.min(1, dt * 12); });
+    if (m.wait > 0) { m.wait -= dt; if (m.wait <= 0) { m.sel.forEach(k => { m.cards[k].open = false; }); m.sel = []; } }
+    if (m.t > m.limit && m.found < 6) endMinigame(m.found / 6 * 0.6);
+  };
+  m.draw = (c) => {
+    mgBg(c, '#2A1A38', '#120C18');
+    m.cards.forEach((cd, i) => {
+      const [x, y] = at(i); const sx = Math.abs(Math.cos(cd.flip * Math.PI)); const front = cd.flip > 0.5;
+      c.save(); c.translate(x + CW / 2, y + CH / 2); c.scale(Math.max(0.05, sx), 1);
+      c.beginPath(); c.roundRect(-CW / 2, -CH / 2, CW, CH, 18);
+      c.fillStyle = front ? (cd.done ? '#2F7A4A' : '#4A3060') : '#FF3DA0'; c.fill(); c.lineWidth = 5; c.strokeStyle = '#1E1419'; c.stroke();
+      if (front) c.drawImage(faces[cd.k], -CW / 2, -CH / 2, CW, CH); else mgText(c, '🐾', 0, 4, 50);
+      c.restore();
+    });
+    mgText(c, `🃏 ${m.found}/6   ⏱ ${Math.max(0, Math.ceil(m.limit - m.t))}`, 400, 36, 30, '#FFD23F');
+  };
+}
+
+/* 👍 Likes : attraper les likes qui tombent */
+function mgLikes(m) {
+  m.x = 400; m.items = []; m.next = 0; m.got = 0; m.bad = 0; m.spawned = 0; m.pops = []; m.flash = 0;
+  m.tap = () => {};
+  m.move = (x) => { if (x >= 0) m.x = clamp(x, 70, 730); };
+  m.update = (dt) => {
+    if (m.keys.ArrowLeft || m.keys.KeyA) m.x = clamp(m.x - 620 * dt, 70, 730);
+    if (m.keys.ArrowRight || m.keys.KeyD) m.x = clamp(m.x + 620 * dt, 70, 730);
+    m.next -= dt;
+    if (m.t < 14 && m.next <= 0) { const good = Math.random() < 0.75; m.items.push({ good, e: good ? pick(['👍', '❤️', '⭐', '😹']) : '👎', x: rand(60, 740), y: -30, v: rand(240, 330) + m.t * 14 }); if (good) m.spawned++; m.next = rand(0.3, 0.55) - m.t * 0.01; }
+    m.items.forEach(it => { it.y += it.v * dt; });
+    m.items = m.items.filter(it => {
+      if (it.y > 500 && it.y < 560 && Math.abs(it.x - m.x) < 80) {
+        if (it.good) { m.got++; sfx('pop'); m.pops.push({ x: it.x, y: 480, txt: '+1', col: '#3CE87A', t: 0 }); } else { m.bad++; m.flash = 0.3; sfx('scratch'); m.pops.push({ x: it.x, y: 480, txt: '−1', col: '#FF4F5E', t: 0 }); }
+        return false;
+      }
+      return it.y < 640;
+    });
+    m.pops.forEach(p => p.t += dt); m.pops = m.pops.filter(p => p.t < 0.6);
+    m.flash = Math.max(0, m.flash - dt);
+    if (m.t > 15) endMinigame(m.got / Math.max(1, m.spawned * 0.75) - m.bad * 0.12);
+  };
+  m.draw = (c) => {
+    mgBg(c, '#14294A', '#2A1A38');
+    if (m.flash > 0) { c.fillStyle = `rgba(255,79,94,${m.flash})`; c.fillRect(0, 0, 800, 600); }
+    c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    m.items.forEach(it => c.fillText(it.e, it.x, it.y));
+    c.save(); c.translate(m.x, 540);
+    c.beginPath(); c.roundRect(-70, -30, 140, 60, 16); c.fillStyle = '#0D0A10'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#FF3DA0'; c.stroke();
+    c.fillStyle = '#2EE6FF'; c.fillRect(-58, -20, 116, 40); c.restore();
+    m.pops.forEach(p => mgText(c, p.txt, p.x, p.y - p.t * 80, 32, p.col));
+    mgText(c, `👍 ${m.got}   👎 ${m.bad}`, 400, 34, 30, '#FFD23F');
+    c.fillStyle = '#FF3DA0'; c.fillRect(0, 592, 800 * Math.min(1, m.t / 15), 8);
+  };
+}
+
 function applyStaticText() {
   document.title = L('Chatastrophe Studio Tycoon', 'Catastrophe Studio Tycoon');
   $('#brandName').innerHTML = L('Chatastrophe <span>Tycoon</span>', 'Catastrophe <span>Tycoon</span>');
@@ -1190,6 +1436,7 @@ function init() {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('pagehide', save);
   renderTab(); renderActions();
+  setTimeout(() => { if ($('#modal').hidden) showDaily(); else { const iv = setInterval(() => { if ($('#modal').hidden) { clearInterval(iv); showDaily(); } }, 500); } }, S.videosMade ? 600 : 60000);
   requestAnimationFrame((ts) => { lastFrame = ts; requestAnimationFrame(frame); });
   loadingDone(); gameplayStart();
   document.fonts && document.fonts.ready.then(() => { dirtyTab(); });

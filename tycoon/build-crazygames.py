@@ -24,8 +24,9 @@ def build(variant, ads):
     wr('index.html', html)
     wr('style.css', rd('tycoon/style.css').replace('../fonts/', 'fonts/'))
     wr('game.js', rd('tycoon/game.js').replace("'../js/", "'./js/"))
-    wr('platform.js', rd('tycoon/platform.js'))
-    for f in ['cat.js', 'scenes.js', 'audio.js', 'data.js']:
+    for f in ['platform.js', 'video.js', 'scripts.js']:
+        wr(f, rd(f'tycoon/{f}').replace("'../js/", "'./js/"))
+    for f in ['cat.js', 'scenes.js', 'audio.js', 'data.js', 'render.js', 'story.js']:
         wr(f'js/{f}', rd(f'js/{f}'))
     for f in os.listdir(os.path.join(ROOT, 'fonts')):
         shutil.copy(os.path.join(ROOT, 'fonts', f), os.path.join(out, 'fonts', f))

@@ -31,10 +31,12 @@ Jeu idle/tycoon : tu diriges une agence de créateurs de contenu… composée de
 
 - **Boucle** : choisir une tendance → tourner → publier → vues en direct → abonnés → pièces → améliorations.
 - **Progression** : caméra, voix & micro, éclairage, montage · 5 niveaux de studio (1 → 5 chats dans l’équipe) · 15 décors · 5 plateformes (jusqu’à la Chaîne mondiale).
-- **Collection** : 20 chats (Commun → Mythique, dont 4 exclusifs d’événement), niveaux par doublons.
+- **Collection** : 28 chats (Commun → Mythique, dont 4 exclusifs d’événement), niveaux par doublons.
 - **Coffres** Bronze / Argent / Or / Festif toutes les 3 à 5 min : pièces, chats, décors, effets spéciaux, tenues.
-- **Mini-jeux** pendant le tournage : 📸 Prise de vue (timing), 🎬 Montage (rythme), 🔥 Tendance virale (attraper les hashtags).
 - **Événements** automatiques selon la date : Noël, Halloween, Saint-Valentin, Été (test : `/tycoon/?event=halloween`).
+- **Vraies vidéos** : chaque vidéo publiée se joue dans le téléphone (moteur du générateur : script, sous-titres, mèmes, marche entre les pièces), avec babillage du chat, musique, likes et commentaires. La caméra et l'éclairage achetés rendent l'image plus nette et lumineuse ; seuls les décors possédés apparaissent. Scripts FR/EN dans `tycoon/scripts.js`, lecture dans `tycoon/video.js`.
+- **5 mini-jeux** (3 tirés au sort par tournage) : Prise de vue, Montage, Tendance, Casting (paires), Likes (attraper).
+- **28 chats**, **20 tendances** (+ tendances d'événement), **cadeau du jour** sur 7 jours, **25 succès**, **nouvelle saison** (prestige dès 1 M d'abonnés : étoiles = bonus permanent).
 - **Sponsors**, **missions**, gains hors ligne (2 h max).
 - **Pubs récompensées** : doubler les vues, coffre immédiat, terminer le montage, chat légendaire invité, gains hors ligne x2. Le module `Ads` utilise le SDK Playgama (`window.bridge`) ou CrazyGames s’ils sont chargés, sinon une pub de démonstration.
 

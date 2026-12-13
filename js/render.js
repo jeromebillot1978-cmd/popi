@@ -91,6 +91,12 @@ function chunks(beat, mode) {
   return out;
 }
 
+/** Textes peints dans la vidéo (modifiables pour une autre langue). */
+export const RENDER_TEXT = {
+  censure: 'CENSURÉ', degats1: 'DÉGÂTS', degats2: 'ÉMOTIONNELS 💔', criquets: '*bruit de criquets* 🦗', mission: '❌ MISSION ÉCHOUÉE',
+  plusTard1: 'QUELQUES HEURES', plusTard2: 'PLUS TARD…', abonne: "S'ABONNER 🐾", leChat: 'Le chat', narrateur: '🎙️ NARRATEUR', moi: '👤 MOI',
+};
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -203,7 +209,7 @@ export class Renderer {
     if (m === 'censure') {
       const j = Math.sin(t * 30) * 4;
       c.save(); c.translate((this.catX ?? FOCUS.x) + j, CAT.y - 170); c.rotate(-0.04); c.fillStyle = '#000'; c.fillRect(-330, -80, 660, 160);
-      outlined(c, 'CENSURÉ', 0, 4, 96, '#FFFFFF', { stroke: '#000', shadow: false }); c.restore();
+      outlined(c, RENDER_TEXT.censure, 0, 4, 96, '#FFFFFF', { stroke: '#000', shadow: false }); c.restore();
     }
     if (m === 'coeurs') {
       for (let k = 0; k < 10; k++) { const p = (lt * 0.55 + hash(k)) % 1; c.globalAlpha = 1 - p; heart(c, 540 + (hash(k + 9) - 0.5) * 760, 1500 - p * 900, 40 + hash(k + 3) * 40, k % 2 ? '#FF4F8B' : '#FF2D55'); }
@@ -227,7 +233,7 @@ export class Renderer {
       case 'degats': {
         const k = easeBack(lt / 0.3);
         c.save(); c.translate(540 + Math.sin(t * 40) * 6, 900); c.rotate(-0.09); c.scale(k, k);
-        outlined(c, 'DÉGÂTS', 0, -60, 120, '#FF2D55'); outlined(c, 'ÉMOTIONNELS 💔', 0, 60, 92, '#FFFFFF'); c.restore(); break;
+        outlined(c, RENDER_TEXT.degats1, 0, -60, 120, '#FF2D55'); outlined(c, RENDER_TEXT.degats2, 0, 60, 92, '#FFFFFF'); c.restore(); break;
       }
       case 'bruh': {
         c.fillStyle = `rgba(0,0,0,${0.35 * clamp(lt / 0.3)})`; c.fillRect(0, 0, W, H);
@@ -269,7 +275,7 @@ export class Renderer {
       }
       case 'criquets_txt': {
         c.globalAlpha = clamp(lt / 0.4);
-        outlined(c, '*bruit de criquets* 🦗', 540, 860, 60, '#FFFFFF', { font: UI_FONT, lw: 10 });
+        outlined(c, RENDER_TEXT.criquets, 540, 860, 60, '#FFFFFF', { font: UI_FONT, lw: 10 });
         c.globalAlpha = 1; break;
       }
       case 'mission_echouee': {
@@ -278,7 +284,7 @@ export class Renderer {
         const k = easeBack((lt - 0.25) / 0.3);
         c.save(); c.translate(540, 900); c.scale(k, k); c.rotate(-0.05);
         c.fillStyle = '#FF2D55'; c.beginPath(); c.roundRect(-460, -110, 920, 220, 30); c.fill(); c.lineWidth = 10; c.strokeStyle = '#1E1419'; c.stroke();
-        outlined(c, '❌ MISSION ÉCHOUÉE', 0, 6, 86, '#FFFFFF', { shadow: false }); c.restore(); break;
+        outlined(c, RENDER_TEXT.mission, 0, 6, 86, '#FFFFFF', { shadow: false }); c.restore(); break;
       }
       case 'carton_temps': {
         if (lt > 1.05) break;
@@ -290,7 +296,7 @@ export class Renderer {
         for (let k = 0; k < 14; k++) { c.rotate(TAU / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(1500, -100); c.lineTo(1500, 100); c.closePath(); c.fill(); }
         c.restore();
         c.save(); c.globalAlpha = a; c.translate(540, 960); c.rotate(-0.06);
-        outlined(c, 'QUELQUES HEURES', 0, -70, 104, '#7A3B00', { stroke: '#FFFFFF' }); outlined(c, 'PLUS TARD…', 0, 60, 120, '#7A3B00', { stroke: '#FFFFFF' });
+        outlined(c, RENDER_TEXT.plusTard1, 0, -70, 104, '#7A3B00', { stroke: '#FFFFFF' }); outlined(c, RENDER_TEXT.plusTard2, 0, 60, 120, '#7A3B00', { stroke: '#FFFFFF' });
         c.restore(); break;
       }
     }
@@ -325,7 +331,7 @@ export class Renderer {
     const pulse = 1 + Math.sin(t * 9) * 0.04;
     c.save(); c.translate(540, 360); c.scale(k * pulse, k * pulse); c.rotate(-0.03);
     c.fillStyle = '#FF2D55'; c.beginPath(); c.roundRect(-380, -85, 760, 170, 85); c.fill(); c.lineWidth = 12; c.strokeStyle = '#1E1419'; c.stroke();
-    outlined(c, "S'ABONNER 🐾", 0, 6, 92, '#FFFFFF', { shadow: false });
+    outlined(c, RENDER_TEXT.abonne, 0, 6, 92, '#FFFFFF', { shadow: false });
     c.restore();
     // patte qui « clique »
     const tap = Math.abs(Math.sin(t * 4));
@@ -343,7 +349,7 @@ export class Renderer {
     const g = groups.find(gr => gr.some(w => w.i === active)) || groups[groups.length - 1];
 
     // Étiquette de l'orateur
-    const tags = { chat: [`🐱 ${(project.nom || 'Le chat').toUpperCase()}`, '#FF9F1A'], narrateur: ['🎙️ NARRATEUR', '#7C5CFF'], humain: ['👤 MOI', '#18C964'] };
+    const tags = { chat: [`🐱 ${(project.nom || RENDER_TEXT.leChat).toUpperCase()}`, '#FF9F1A'], narrateur: [RENDER_TEXT.narrateur, '#7C5CFF'], humain: [RENDER_TEXT.moi, '#18C964'] };
     const [label, col] = tags[b.s] || tags.chat;
     c.font = `40px ${FONT}`;
     const lw = c.measureText(label).width + 50;
